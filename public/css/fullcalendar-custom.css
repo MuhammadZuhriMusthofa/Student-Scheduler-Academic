@@ -1,0 +1,280 @@
+/**
+ * ====================================================================
+ * ACADIX - FULLCALENDAR.JS CUSTOM STYLING & ADAPTIVE THEME
+ * ====================================================================
+ */
+
+.calendar-header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.calendar-heading {
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.calendar-sub {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.calendar-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.calendar-mount {
+  padding: 1rem;
+  min-height: 520px;
+}
+
+/* FullCalendar Core Theme Overrides */
+.fc {
+  font-family: var(--font-sans) !important;
+  color: var(--text-main) !important;
+}
+
+.fc .fc-toolbar {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.2rem !important;
+}
+
+.fc .fc-toolbar-title {
+  font-size: var(--fs-base) !important;
+  font-weight: 800 !important;
+  color: var(--text-main) !important;
+}
+
+/* FullCalendar Buttons */
+.fc .fc-button {
+  background-color: var(--bg-card) !important;
+  border: 1px solid var(--border-color) !important;
+  color: var(--text-main) !important;
+  border-radius: var(--radius-sm) !important;
+  font-size: var(--fs-xs) !important;
+  font-weight: 600 !important;
+  padding: 0.45rem 0.75rem !important;
+  box-shadow: none !important;
+  transition: all var(--transition-fast) !important;
+  text-transform: capitalize !important;
+}
+
+.fc .fc-button:hover {
+  background-color: var(--bg-card-hover) !important;
+  border-color: var(--primary) !important;
+}
+
+.fc .fc-button-primary:not(:disabled).fc-button-active,
+.fc .fc-button-primary:not(:disabled):active {
+  background-color: var(--primary) !important;
+  border-color: var(--primary) !important;
+  color: #ffffff !important;
+}
+
+.fc .fc-button:disabled {
+  opacity: 0.4 !important;
+}
+
+/* Grid & Border Styling */
+.fc theme-standard td, 
+.fc theme-standard th,
+.fc-theme-standard td, 
+.fc-theme-standard th {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+body.light-theme .fc theme-standard td, 
+body.light-theme .fc theme-standard th,
+body.light-theme .fc-theme-standard td, 
+body.light-theme .fc-theme-standard th {
+  border-color: #e2e8f0 !important;
+}
+
+.fc .fc-col-header-cell {
+  background-color: rgba(15, 23, 42, 0.5) !important;
+  padding: 0.6rem 0 !important;
+}
+
+body.light-theme .fc .fc-col-header-cell {
+  background-color: #f1f5f9 !important;
+}
+
+.fc .fc-col-header-cell-cushion {
+  font-size: var(--fs-xs) !important;
+  font-weight: 700 !important;
+  color: var(--text-muted) !important;
+  text-decoration: none !important;
+}
+
+.fc .fc-daygrid-day-number {
+  font-size: var(--fs-xs) !important;
+  font-weight: 600 !important;
+  color: var(--text-muted) !important;
+  padding: 0.35rem !important;
+  text-decoration: none !important;
+}
+
+.fc .fc-daygrid-day.fc-day-today {
+  background-color: rgba(59, 130, 246, 0.08) !important;
+}
+
+.fc .fc-day-today .fc-daygrid-day-number {
+  color: var(--primary) !important;
+  font-weight: 800 !important;
+}
+
+/* Event Badges */
+.fc-event {
+  border-radius: var(--radius-sm) !important;
+  border: none !important;
+  padding: 0.15rem 0.4rem !important;
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast) !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2) !important;
+}
+
+.fc-event:hover {
+  transform: translateY(-1px) scale(1.02) !important;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3) !important;
+  filter: brightness(1.1) !important;
+}
+
+.fc-event-title {
+  font-weight: 700 !important;
+}
+
+.fc-event-time {
+  font-weight: 500 !important;
+  opacity: 0.85;
+}
+
+/* List View (Sangat bagus untuk HP) */
+.fc-list-table {
+  border-color: transparent !important;
+}
+
+.fc-list-day-cushion {
+  background-color: rgba(15, 23, 42, 0.7) !important;
+  color: var(--primary) !important;
+  font-size: var(--fs-xs) !important;
+  font-weight: 700 !important;
+}
+
+.fc-list-event {
+  cursor: pointer !important;
+  transition: background-color var(--transition-fast) !important;
+}
+
+.fc-list-event:hover td {
+  background-color: rgba(59, 130, 246, 0.1) !important;
+}
+
+.fc-list-event-dot {
+  border-width: 5px !important;
+}
+
+/* FullCalendar Mobile View adjustments (Rapi, Fleksibel & Tidak Terpotong) */
+@media (max-width: 767px) {
+  .calendar-mount {
+    padding: 0.65rem 0.5rem 1.25rem 0.5rem !important;
+    min-height: auto !important;
+  }
+
+  .fc .fc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.55rem !important;
+    margin-bottom: 0.85rem !important;
+  }
+
+  .fc .fc-toolbar-chunk {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 0.35rem !important;
+  }
+
+  .fc .fc-toolbar-title {
+    font-size: 1.05rem !important;
+    font-weight: 800 !important;
+    text-align: center !important;
+    width: 100% !important;
+  }
+
+  .fc .fc-button {
+    padding: 0.35rem 0.65rem !important;
+    font-size: 0.72rem !important;
+  }
+
+  .fc-col-header-cell {
+    padding: 0.4rem 0 !important;
+  }
+
+  .fc-col-header-cell-cushion {
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
+  }
+
+  .fc-daygrid-day-number {
+    font-size: 0.72rem !important;
+    padding: 0.2rem 0.3rem !important;
+  }
+
+  .fc-daygrid-day-frame {
+    min-height: 48px !important;
+    cursor: pointer !important;
+    transition: background-color var(--transition-fast) !important;
+  }
+
+  .fc-daygrid-day-frame:hover {
+    background-color: rgba(59, 130, 246, 0.08) !important;
+  }
+
+  /* Event Badge di Bulan Mobile: Rapi, Ringkas & Tidak Terpotong Hurufnya */
+  .fc-daygrid-event {
+    margin: 1px 2px !important;
+    padding: 1px 4px !important;
+    border-radius: 4px !important;
+    font-size: 0.65rem !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    line-height: 1.25 !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+
+  .fc-daygrid-event .fc-event-time {
+    font-size: 0.6rem !important;
+    font-weight: 700 !important;
+    margin-right: 2px !important;
+  }
+
+  .fc-daygrid-event .fc-event-title {
+    font-size: 0.65rem !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-weight: 600 !important;
+  }
+
+  .fc-daygrid-more-link {
+    font-size: 0.65rem !important;
+    color: var(--primary) !important;
+    font-weight: 800 !important;
+    padding: 0 2px !important;
+  }
+}
+

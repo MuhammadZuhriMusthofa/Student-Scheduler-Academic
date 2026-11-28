@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login – Acadix</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-start: #0b1120;
+      --bg-end: #1e293b;
+      --card-bg: rgba(30, 41, 59, 0.85);
+      --border: rgba(255,255,255,0.1);
+      --accent-1: #6366f1;
+      --accent-2: #8b5cf6;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --input-bg: rgba(15, 23, 42, 0.6);
+      --input-border: rgba(255,255,255,0.08);
+      --success: #10b981;
+      --danger: #ef4444;
+      --font-main: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      color: var(--text-primary);
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: -30%;
+      left: -20%;
+      width: 60vw;
+      height: 60vw;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(99,102,241,0.18) 0%, transparent 70%);
+      animation: orbFloat 10s ease-in-out infinite alternate;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -25%;
+      right: -15%;
+      width: 55vw;
+      height: 55vw;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(139,92,246,0.15) 0%, transparent 70%);
+      animation: orbFloat 13s ease-in-out infinite alternate-reverse;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes orbFloat {
+      0%   { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(4%, 6%) scale(1.08); }
+    }
+
+    .page-wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 440px;
+      padding: 1.5rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      border-radius: 1.5rem;
+      padding: 2.5rem 2.25rem;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.03) inset;
+    }
+
+    /* ---- Logo ---- */
+    .logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-bottom: 2rem;
+    }
+
+    .logo-icon {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(99,102,241,0.4);
+    }
+
+    .logo-text {
+      font-size: 1.75rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #e2e8f0, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-badge {
+      font-size: 0.6rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.08em;
+      margin-top: -1rem;
+    }
+
+    /* ---- Heading ---- */
+    .card-title {
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 0.4rem;
+    }
+
+    .card-subtitle {
+      text-align: center;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-bottom: 1.75rem;
+    }
+
+    /* ---- Form ---- */
+    .form-group {
+      margin-bottom: 1.1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 0.4rem;
+      letter-spacing: 0.03em;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap .icon-left {
+      position: absolute;
+      left: 0.9rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      pointer-events: none;
+    }
+
+    input[type="email"],
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 0.75rem;
+      padding: 0.75rem 2.75rem 0.75rem 2.6rem;
+      color: var(--text-primary);
+      font-family: var(--font-main);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input::placeholder { color: rgba(148,163,184,0.5); }
+
+    input:focus {
+      border-color: rgba(99,102,241,0.6);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+    }
+
+    .toggle-pw {
+      position: absolute;
+      right: 0.9rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 0.95rem;
+      padding: 0.2rem;
+      transition: color 0.2s;
+    }
+
+    .toggle-pw:hover { color: var(--text-primary); }
+
+    /* ---- Forgot link ---- */
+    .forgot-link {
+      display: block;
+      text-align: right;
+      font-size: 0.78rem;
+      color: var(--accent-1);
+      text-decoration: none;
+      margin-top: 0.3rem;
+      transition: color 0.2s;
+    }
+
+    .forgot-link:hover { color: var(--accent-2); text-decoration: underline; }
+
+    /* ---- Error / Success ---- */
+    .alert {
+      display: none;
+      padding: 0.7rem 1rem;
+      border-radius: 0.6rem;
+      font-size: 0.82rem;
+      font-weight: 500;
+      margin-bottom: 1rem;
+    }
+
+    .alert-error {
+      background: rgba(239,68,68,0.12);
+      border: 1px solid rgba(239,68,68,0.3);
+      color: #fca5a5;
+    }
+
+    .alert-success {
+      background: rgba(16,185,129,0.12);
+      border: 1px solid rgba(16,185,129,0.3);
+      color: #6ee7b7;
+    }
+
+    /* ---- Button ---- */
+    .btn-primary {
+      width: 100%;
+      padding: 0.85rem;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      border: none;
+      border-radius: 0.85rem;
+      color: #fff;
+      font-family: var(--font-main);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 20px rgba(99,102,241,0.35);
+      margin-top: 0.5rem;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.92;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(99,102,241,0.45);
+    }
+
+    .btn-primary:active:not(:disabled) { transform: translateY(0); }
+
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* ---- Footer link ---- */
+    .footer-text {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-top: 1.5rem;
+    }
+
+    .footer-text a {
+      color: var(--accent-1);
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+
+    .footer-text a:hover { color: var(--accent-2); text-decoration: underline; }
+
+    /* ---- Divider ---- */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin: 1.25rem 0;
+      color: rgba(148,163,184,0.4);
+      font-size: 0.75rem;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(255,255,255,0.07);
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrapper">
+    <div class="card">
+
+      <!-- Logo -->
+      <div class="logo">
+        <div class="logo-icon"><i class="fas fa-graduation-cap"></i></div>
+        <span class="logo-text">Acadix</span>
+        <span class="logo-badge">PRO</span>
+      </div>
+
+      <h1 class="card-title">Selamat Datang Kembali</h1>
+      <p class="card-subtitle">Masuk ke akun Acadix-mu</p>
+
+      <!-- Alert areas -->
+      <div id="login-error" class="alert alert-error"><i class="fas fa-circle-exclamation" style="margin-right:6px"></i><span id="login-error-text"></span></div>
+      <div id="login-success" class="alert alert-success"><i class="fas fa-circle-check" style="margin-right:6px"></i><span id="login-success-text"></span></div>
+
+      <form id="form-login" novalidate>
+        <!-- Email -->
+        <div class="form-group">
+          <label for="login-email">Email</label>
+          <div class="input-wrap">
+            <i class="fas fa-envelope icon-left"></i>
+            <input type="email" id="login-email" name="email" placeholder="nama@email.com" autocomplete="email" required />
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <div class="input-wrap">
+            <i class="fas fa-lock icon-left"></i>
+            <input type="password" id="login-password" name="password" placeholder="••••••••" autocomplete="current-password" required />
+            <button type="button" class="toggle-pw" id="toggle-pw" aria-label="Tampilkan password">
+              <i class="fas fa-eye" id="toggle-pw-icon"></i>
+            </button>
+          </div>
+          <a href="/forgot-password.html" class="forgot-link">Lupa Password?</a>
+        </div>
+
+        <button type="submit" class="btn-primary" id="btn-login">
+          <i class="fas fa-arrow-right-to-bracket" style="margin-right:8px"></i>Masuk
+        </button>
+      </form>
+
+      <p class="footer-text">
+        Belum punya akun? <a href="/register.html">Daftar di sini</a>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // Toggle show/hide password
+    const toggleBtn = document.getElementById('toggle-pw');
+    const pwInput   = document.getElementById('login-password');
+    const toggleIcon = document.getElementById('toggle-pw-icon');
+
+    toggleBtn.addEventListener('click', () => {
+      const isHidden = pwInput.type === 'password';
+      pwInput.type = isHidden ? 'text' : 'password';
+      toggleIcon.className = isHidden ? 'fas fa-eye-slash' : 'fas fa-eye';
+    });
+
+    // Helper to show alert
+    function showError(msg) {
+      const el = document.getElementById('login-error');
+      document.getElementById('login-error-text').textContent = msg;
+      el.style.display = 'flex';
+      el.style.alignItems = 'center';
+    }
+
+    function hideError() {
+      document.getElementById('login-error').style.display = 'none';
+    }
+
+    function showSuccess(msg) {
+      const el = document.getElementById('login-success');
+      document.getElementById('login-success-text').textContent = msg;
+      el.style.display = 'flex';
+      el.style.alignItems = 'center';
+    }
+
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email    = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const btn      = document.getElementById('btn-login');
+      const errEl    = document.getElementById('login-error');
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:8px"></i>Memverifikasi...';
+      errEl.style.display = 'none';
+
+      try {
+        const res  = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (data.success) {
+          localStorage.setItem('acadix-token', data.token);
+          localStorage.setItem('acadix-user', JSON.stringify(data.user));
+          showSuccess('Login berhasil! Mengalihkan...');
+          setTimeout(() => { window.location.href = '/'; }, 800);
+        } else {
+          showError(data.message || 'Email atau password salah.');
+        }
+      } catch (err) {
+        showError('Gagal terhubung ke server. Coba lagi.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-arrow-right-to-bracket" style="margin-right:8px"></i>Masuk';
+      }
+    });
+  </script>
+</body>
+</html>

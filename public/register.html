@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daftar Akun – Acadix</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-start: #0b1120;
+      --bg-end: #1e293b;
+      --card-bg: rgba(30, 41, 59, 0.85);
+      --border: rgba(255,255,255,0.1);
+      --accent-1: #6366f1;
+      --accent-2: #8b5cf6;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --input-bg: rgba(15, 23, 42, 0.6);
+      --input-border: rgba(255,255,255,0.08);
+      --success: #10b981;
+      --danger: #ef4444;
+      --font-main: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      color: var(--text-primary);
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: -30%;
+      left: -20%;
+      width: 60vw;
+      height: 60vw;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(99,102,241,0.18) 0%, transparent 70%);
+      animation: orbFloat 10s ease-in-out infinite alternate;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -25%;
+      right: -15%;
+      width: 55vw;
+      height: 55vw;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(139,92,246,0.15) 0%, transparent 70%);
+      animation: orbFloat 13s ease-in-out infinite alternate-reverse;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes orbFloat {
+      0%   { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(4%, 6%) scale(1.08); }
+    }
+
+    .page-wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 460px;
+      padding: 1.5rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      border-radius: 1.5rem;
+      padding: 2.5rem 2.25rem;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.03) inset;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .logo-icon {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(99,102,241,0.4);
+    }
+
+    .logo-text {
+      font-size: 1.75rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #e2e8f0, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-badge {
+      font-size: 0.6rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.08em;
+      margin-top: -1rem;
+    }
+
+    .card-title {
+      text-align: center;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 0.4rem;
+    }
+
+    .card-subtitle {
+      text-align: center;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group { margin-bottom: 1rem; }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 0.4rem;
+      letter-spacing: 0.03em;
+    }
+
+    .input-wrap { position: relative; }
+
+    .input-wrap .icon-left {
+      position: absolute;
+      left: 0.9rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      pointer-events: none;
+    }
+
+    input[type="email"],
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 0.75rem;
+      padding: 0.75rem 2.75rem 0.75rem 2.6rem;
+      color: var(--text-primary);
+      font-family: var(--font-main);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input::placeholder { color: rgba(148,163,184,0.5); }
+
+    input:focus {
+      border-color: rgba(99,102,241,0.6);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+    }
+
+    .toggle-pw {
+      position: absolute;
+      right: 0.9rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 0.95rem;
+      padding: 0.2rem;
+      transition: color 0.2s;
+    }
+
+    .toggle-pw:hover { color: var(--text-primary); }
+
+    /* Password strength */
+    .strength-bar-wrap {
+      margin-top: 0.5rem;
+      display: flex;
+      gap: 4px;
+    }
+
+    .strength-bar-wrap .bar {
+      flex: 1;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(255,255,255,0.08);
+      transition: background 0.3s;
+    }
+
+    .strength-label {
+      font-size: 0.72rem;
+      margin-top: 0.25rem;
+      font-weight: 600;
+    }
+
+    .alert {
+      display: none;
+      align-items: center;
+      padding: 0.7rem 1rem;
+      border-radius: 0.6rem;
+      font-size: 0.82rem;
+      font-weight: 500;
+      margin-bottom: 1rem;
+      gap: 6px;
+    }
+
+    .alert-error {
+      background: rgba(239,68,68,0.12);
+      border: 1px solid rgba(239,68,68,0.3);
+      color: #fca5a5;
+    }
+
+    .alert-success {
+      background: rgba(16,185,129,0.12);
+      border: 1px solid rgba(16,185,129,0.3);
+      color: #6ee7b7;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 0.85rem;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      border: none;
+      border-radius: 0.85rem;
+      color: #fff;
+      font-family: var(--font-main);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 20px rgba(99,102,241,0.35);
+      margin-top: 0.5rem;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.92;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(99,102,241,0.45);
+    }
+
+    .btn-primary:active:not(:disabled) { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .footer-text {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-top: 1.5rem;
+    }
+
+    .footer-text a {
+      color: var(--accent-1);
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+
+    .footer-text a:hover { color: var(--accent-2); text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="page-wrapper">
+    <div class="card">
+
+      <div class="logo">
+        <div class="logo-icon"><i class="fas fa-graduation-cap"></i></div>
+        <span class="logo-text">Acadix</span>
+        <span class="logo-badge">PRO</span>
+      </div>
+
+      <h1 class="card-title">Buat Akun Baru</h1>
+      <p class="card-subtitle">Bergabung bersama ribuan pelajar di Acadix</p>
+
+      <div id="reg-error" class="alert alert-error"><i class="fas fa-circle-exclamation"></i><span id="reg-error-text"></span></div>
+      <div id="reg-success" class="alert alert-success"><i class="fas fa-circle-check"></i><span id="reg-success-text"></span></div>
+
+      <form id="form-register" novalidate>
+
+        <!-- Nama Lengkap -->
+        <div class="form-group">
+          <label for="reg-name">Nama Lengkap</label>
+          <div class="input-wrap">
+            <i class="fas fa-user icon-left"></i>
+            <input type="text" id="reg-name" name="name" placeholder="Nama kamu" autocomplete="name" required />
+          </div>
+        </div>
+
+        <!-- Email -->
+        <div class="form-group">
+          <label for="reg-email">Email</label>
+          <div class="input-wrap">
+            <i class="fas fa-envelope icon-left"></i>
+            <input type="email" id="reg-email" name="email" placeholder="nama@email.com" autocomplete="email" required />
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div class="form-group">
+          <label for="reg-password">Password</label>
+          <div class="input-wrap">
+            <i class="fas fa-lock icon-left"></i>
+            <input type="password" id="reg-password" name="password" placeholder="Min. 6 karakter" autocomplete="new-password" required />
+            <button type="button" class="toggle-pw" id="toggle-pw1" aria-label="Tampilkan password">
+              <i class="fas fa-eye" id="toggle-pw1-icon"></i>
+            </button>
+          </div>
+          <!-- Strength bar -->
+          <div class="strength-bar-wrap" id="strength-bars">
+            <div class="bar" id="bar1"></div>
+            <div class="bar" id="bar2"></div>
+            <div class="bar" id="bar3"></div>
+            <div class="bar" id="bar4"></div>
+          </div>
+          <div class="strength-label" id="strength-label" style="color: var(--text-secondary); height:16px;"></div>
+        </div>
+
+        <!-- Konfirmasi Password -->
+        <div class="form-group">
+          <label for="reg-confirm">Konfirmasi Password</label>
+          <div class="input-wrap">
+            <i class="fas fa-lock icon-left"></i>
+            <input type="password" id="reg-confirm" name="confirm" placeholder="Ulangi password" autocomplete="new-password" required />
+            <button type="button" class="toggle-pw" id="toggle-pw2" aria-label="Tampilkan konfirmasi">
+              <i class="fas fa-eye" id="toggle-pw2-icon"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="btn-register">
+          <i class="fas fa-user-plus" style="margin-right:8px"></i>Daftar Sekarang
+        </button>
+      </form>
+
+      <p class="footer-text">
+        Sudah punya akun? <a href="/login.html">Masuk</a>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // Toggle helpers
+    function makeToggle(btnId, iconId, inputId) {
+      document.getElementById(btnId).addEventListener('click', () => {
+        const inp  = document.getElementById(inputId);
+        const icon = document.getElementById(iconId);
+        const isHidden = inp.type === 'password';
+        inp.type = isHidden ? 'text' : 'password';
+        icon.className = isHidden ? 'fas fa-eye-slash' : 'fas fa-eye';
+      });
+    }
+    makeToggle('toggle-pw1', 'toggle-pw1-icon', 'reg-password');
+    makeToggle('toggle-pw2', 'toggle-pw2-icon', 'reg-confirm');
+
+    // Password strength
+    function getStrength(pw) {
+      let score = 0;
+      if (pw.length >= 6)  score++;
+      if (pw.length >= 10) score++;
+      if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+      if (/[0-9]/.test(pw) || /[^A-Za-z0-9]/.test(pw)) score++;
+      return score; // 0-4
+    }
+
+    const colors = ['', '#ef4444', '#f97316', '#eab308', '#10b981'];
+    const labels = ['', 'Lemah', 'Cukup', 'Baik', 'Kuat'];
+
+    document.getElementById('reg-password').addEventListener('input', function() {
+      const score = getStrength(this.value);
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById('bar' + i).style.background =
+          i <= score ? colors[score] : 'rgba(255,255,255,0.08)';
+      }
+      const lbl = document.getElementById('strength-label');
+      lbl.textContent = this.value ? 'Kekuatan: ' + (labels[score] || 'Sangat Lemah') : '';
+      lbl.style.color  = this.value ? (colors[score] || '#ef4444') : 'var(--text-secondary)';
+    });
+
+    // Alert helpers
+    function showError(msg) {
+      const el = document.getElementById('reg-error');
+      document.getElementById('reg-error-text').textContent = msg;
+      el.style.display = 'flex';
+      document.getElementById('reg-success').style.display = 'none';
+    }
+
+    function showSuccess(msg) {
+      const el = document.getElementById('reg-success');
+      document.getElementById('reg-success-text').textContent = msg;
+      el.style.display = 'flex';
+      document.getElementById('reg-error').style.display = 'none';
+    }
+
+    document.getElementById('form-register').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name     = document.getElementById('reg-name').value.trim();
+      const email    = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const confirm  = document.getElementById('reg-confirm').value;
+      const btn      = document.getElementById('btn-register');
+
+      // Client-side validation
+      if (!name) return showError('Nama lengkap wajib diisi.');
+      if (!email) return showError('Email wajib diisi.');
+      if (password.length < 6) return showError('Password minimal 6 karakter.');
+      if (password !== confirm) return showError('Password dan konfirmasi password tidak cocok.');
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:8px"></i>Mendaftarkan...';
+      document.getElementById('reg-error').style.display = 'none';
+
+      try {
+        const res  = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          localStorage.setItem('acadix-token', data.token);
+          localStorage.setItem('acadix-user', JSON.stringify(data.user));
+          showSuccess('Akun berhasil dibuat! Mengalihkan...');
+          setTimeout(() => { window.location.href = '/'; }, 900);
+        } else {
+          showError(data.message || 'Gagal mendaftar. Coba lagi.');
+        }
+      } catch (err) {
+        showError('Gagal terhubung ke server. Coba lagi.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-user-plus" style="margin-right:8px"></i>Daftar Sekarang';
+      }
+    });
+  </script>
+</body>
+</html>

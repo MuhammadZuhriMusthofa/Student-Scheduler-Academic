@@ -1,0 +1,1072 @@
+/**
+ * ====================================================================
+ * ACADIX - RESPONSIVE STYLESHEET (responsive.css)
+ * ====================================================================
+ * Mobile-First Adaptive Breakpoints:
+ * - Base: Mobile (< 640px)
+ * - Tablet: (>= 640px and >= 768px)
+ * - Desktop: (>= 1024px and up to 1440px max-width)
+ * ====================================================================
+ */
+
+/* ====================================================================
+   1. MOBILE-FIRST BASE (< 768px)
+   ==================================================================== */
+
+/* Desktop horizontal top-nav disembunyikan di mobile */
+.desktop-nav {
+  display: none !important;
+}
+
+/* Desktop sidebar disembunyikan di mobile */
+.desktop-sidebar {
+  display: none !important;
+}
+
+/* Tombol hamburger menu tampil di mobile */
+.mobile-menu-toggle {
+  display: inline-flex !important;
+}
+
+/* Penyesuaian Header Mobile agar TIDAK TERPOTONG & MUAT DI HP */
+@media (max-width: 767px) {
+  .app-header {
+    padding: 0;
+  }
+
+  .header-container {
+    padding: 0.65rem 0.85rem !important;
+    gap: 0.5rem !important;
+    width: 100% !important;
+    justify-content: space-between !important;
+  }
+
+  .brand-wrapper {
+    gap: 0.5rem !important;
+    min-width: auto !important;
+    flex: 0 0 auto !important;
+    overflow: visible !important;
+  }
+
+  .brand-logo {
+    width: 2.3rem !important;
+    height: 2.3rem !important;
+    font-size: 1.15rem !important;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 1.05rem !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+
+  .brand-badge {
+    font-size: 0.6rem !important;
+    padding: 0.1rem 0.35rem !important;
+  }
+
+  /* Sembunyikan subtitle di mobile */
+  .brand-subtitle {
+    display: none !important;
+  }
+
+  /* Sembunyikan user pill & logout terpisah di top header mobile (sudah ada rapi di hamburger menu) */
+  .desktop-user-pill,
+  .desktop-logout-btn {
+    display: none !important;
+  }
+
+  .header-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.35rem !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Sembunyikan teks 'Notifikasi' pada mobile agar tidak kepotong */
+  .action-btn.notif-btn {
+    padding: 0 !important;
+    width: 2.3rem !important;
+    height: 2.3rem !important;
+    justify-content: center !important;
+  }
+
+  .action-btn.notif-btn .btn-text {
+    display: none !important;
+  }
+
+  .action-btn.notif-btn .status-dot {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+  }
+
+  .action-btn.icon-only,
+  .action-btn.mobile-menu-toggle {
+    width: 2.3rem !important;
+    height: 2.3rem !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Kerapian Kiri-Kanan Layar Mobile (NB: Tidak Mepet Layar) */
+  .main-wrapper {
+    padding: 0.85rem 0.95rem 5rem 0.95rem !important;
+  }
+
+  /* App layout no sidebar on mobile */
+  .app-layout {
+    flex-direction: column;
+  }
+
+  .card {
+    border-radius: 1.1rem !important;
+    margin-bottom: 1rem !important;
+  }
+
+  .card:hover {
+    transform: none !important; /* Disable hover lift on mobile to avoid accidental triggers */
+  }
+
+  .card-header {
+    padding: 0.9rem 1.1rem !important;
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+  }
+
+  .card-body {
+    padding: 1.1rem !important;
+  }
+
+  /* ============================================================
+     Fix: Banner "Jadwal Kuliah Terdekat" - Lebih Compact Mobile
+     ============================================================ */
+  .upcoming-alert-compact {
+    padding: 0.5rem 0.75rem !important;
+    gap: 0.5rem !important;
+    min-height: unset !important;
+  }
+
+  .alert-icon-pill {
+    width: 2rem !important;
+    height: 2rem !important;
+    font-size: 0.9rem !important;
+  }
+
+  .alert-label-mini {
+    font-size: 0.63rem !important;
+  }
+
+  .countdown-badge-mini {
+    font-size: 0.62rem !important;
+    padding: 0.1rem 0.4rem !important;
+  }
+
+  .alert-title-compact {
+    white-space: normal !important;
+    font-size: 0.82rem !important;
+    -webkit-line-clamp: 2 !important;
+    line-clamp: 2 !important;
+    line-height: 1.3 !important;
+  }
+
+  .alert-meta-compact {
+    font-size: 0.7rem !important;
+    gap: 0.3rem !important;
+  }
+
+  /* ============================================================
+     Fix: Modal Mobile — Ramping, Proporsional, Tidak Ngepres Layar
+     Form Scrollable & Tombol Submit Selalu Terlihat Rapi
+     ============================================================ */
+  .modal-backdrop {
+    display: none;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0.85rem 0.75rem !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .modal-backdrop.show {
+    display: flex !important;
+  }
+
+  .modal-dialog {
+    /* Modal kompak, rounded mewah di semua sudut, tidak kaku ngepres layar */
+    border-radius: 1.25rem !important;
+    max-height: calc(88dvh - 1rem) !important;
+    max-height: calc(88vh - 1rem) !important;
+    max-width: min(94vw, 420px) !important;
+    width: 100% !important;
+    margin: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45) !important;
+    border: 1px solid var(--border-color) !important;
+    overflow: hidden !important;
+  }
+
+  /* Form di dalam modal wajib flex agar body scroll dan footer submit selalu tampil */
+  .modal-dialog form {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    width: 100% !important;
+  }
+
+  .modal-header {
+    padding: 0.75rem 1rem !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    border-bottom: 1px solid var(--border-color) !important;
+  }
+
+  .modal-header::before {
+    display: none !important; /* Hapus handle bar kaku */
+  }
+
+  .modal-header .modal-title {
+    font-size: 0.95rem !important;
+    font-weight: 700 !important;
+  }
+
+  .modal-close-btn {
+    padding: 0.25rem 0.4rem !important;
+    font-size: 1.1rem !important;
+  }
+
+  .modal-body {
+    padding: 0.8rem 1rem !important;
+    /* Kunci: body bisa scroll halus, form tidak kepotong */
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+
+  .modal-footer {
+    padding: 0.65rem 1rem !important;
+    /* Footer selalu terlihat di bawah, tidak terpotong */
+    flex-shrink: 0 !important;
+    flex: 0 0 auto !important;
+    border-top: 1px solid var(--border-color) !important;
+    background-color: var(--bg-card) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 0.5rem !important;
+    padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* Ukuran tombol di modal mobile: proporsional, tidak terlalu besar */
+  .modal-footer .btn {
+    padding: 0.4rem 0.85rem !important;
+    font-size: 0.8rem !important;
+    border-radius: 0.6rem !important;
+    min-height: 36px !important;
+    height: auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.4rem !important;
+  }
+
+  /* Form input dalam modal dibuat compact dan rapi */
+  .modal-body .form-group {
+    margin-bottom: 0.55rem !important;
+  }
+
+  .modal-body .form-label {
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    margin-bottom: 0.25rem !important;
+  }
+
+  .modal-body .form-control,
+  .modal-body .form-select {
+    padding: 0.45rem 0.7rem !important;
+    font-size: 0.82rem !important;
+    border-radius: 0.55rem !important;
+    line-height: 1.35 !important;
+  }
+
+  .modal-body textarea.form-control {
+    min-height: 54px !important;
+    resize: vertical !important;
+  }
+
+  /* Detail Jadwal Modal Meta (Gambar 2) */
+  .modal-meta-list {
+    gap: 0.55rem !important;
+    margin: 0.8rem 0 !important;
+  }
+
+  .meta-row {
+    padding: 0.2rem 0 !important;
+    font-size: 0.8rem !important;
+  }
+
+  .meta-label {
+    font-size: 0.68rem !important;
+    margin-bottom: 1px !important;
+  }
+
+  .modal-notes-box {
+    padding: 0.6rem 0.75rem !important;
+    margin-top: 0.6rem !important;
+    border-radius: 0.65rem !important;
+  }
+
+  .modal-notes-text {
+    font-size: 0.8rem !important;
+    line-height: 1.4 !important;
+  }
+
+  /* ============================================================
+     Fix: Mobile Drawer - Lebih Ramping & Proporsional
+     ============================================================ */
+  .mobile-drawer {
+    width: 260px !important;
+    max-width: 78vw !important;
+  }
+
+  .drawer-header {
+    padding: 0.85rem 1rem !important;
+  }
+
+  .drawer-brand {
+    font-size: 0.9rem !important;
+    gap: 0.5rem !important;
+  }
+
+  .drawer-content {
+    padding: 0.6rem 0.75rem !important;
+  }
+
+  .drawer-nav {
+    gap: 0.3rem !important;
+  }
+
+  .drawer-link {
+    padding: 0.6rem 0.75rem !important;
+    font-size: 0.82rem !important;
+    gap: 0.6rem !important;
+  }
+
+  .drawer-link i {
+    font-size: 0.9rem !important;
+    width: 1.1rem !important;
+    text-align: center !important;
+  }
+
+  /* Drawer footer — user card + tombol keluar lebih ramping */
+  .drawer-footer,
+  .sidebar-footer {
+    padding: 0.65rem 0.75rem !important;
+    gap: 0.5rem !important;
+  }
+
+  .drawer-user-card,
+  .sidebar-user-card {
+    padding: 0.5rem 0.6rem !important;
+    gap: 0.55rem !important;
+    border-radius: 0.75rem !important;
+  }
+
+  .drawer-user-avatar,
+  .sidebar-user-avatar {
+    width: 1.75rem !important;
+    height: 1.75rem !important;
+    font-size: 0.75rem !important;
+    flex-shrink: 0 !important;
+  }
+
+  .drawer-user-name,
+  .sidebar-user-name {
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 130px !important;
+  }
+
+  .drawer-user-role,
+  .sidebar-user-role {
+    font-size: 0.63rem !important;
+  }
+
+  .drawer-logout-btn,
+  .sidebar-logout-btn {
+    padding: 0.4rem 0.65rem !important;
+    font-size: 0.75rem !important;
+    border-radius: 0.6rem !important;
+    gap: 0.4rem !important;
+  }
+
+  .drawer-logout-btn i,
+  .sidebar-logout-btn i {
+    font-size: 0.8rem !important;
+  }
+
+  /* Status pill Gemini di drawer */
+  .sidebar-status-pill,
+  .system-status-pill {
+    font-size: 0.63rem !important;
+    padding: 0.3rem 0.55rem !important;
+    gap: 0.35rem !important;
+  }
+
+  .status-dot-pulse {
+    width: 6px !important;
+    height: 6px !important;
+  }
+
+  /* Fix: AI card header tidak terpotong */
+  .ai-header {
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+    align-items: flex-start !important;
+  }
+
+  .card-title-group {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  .ai-chip {
+    font-size: 0.65rem !important;
+    padding: 0.2rem 0.5rem !important;
+  }
+
+  /* Fix: GPA badges tidak terpotong di mobile */
+  .gpa-results-bar {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.6rem !important;
+  }
+
+  .gpa-badge-card {
+    padding: 0.75rem !important;
+  }
+
+  .gpa-badge-label {
+    font-size: 0.65rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .gpa-badge-number {
+    font-size: 1.5rem !important;
+  }
+
+  .gpa-badge-status {
+    font-size: 0.65rem !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
+
+  /* Fix: stat-cards tidak terpotong */
+  .sks-stat-row {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.6rem !important;
+  }
+
+  .stat-card {
+    padding: 0.75rem !important;
+  }
+
+  .stat-number {
+    font-size: 1.3rem !important;
+  }
+
+  .stat-title,
+  .stat-sub {
+    font-size: 0.7rem !important;
+  }
+
+  /* Fix: graduation card header wrap */
+  .graduation-card .card-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+  }
+
+  .badge-status-ontrack {
+    font-size: 0.68rem !important;
+    padding: 0.25rem 0.6rem !important;
+  }
+
+  /* Fix: form row stack on very small screens */
+  .form-row {
+    flex-direction: column !important;
+    gap: 0 !important;
+  }
+
+  /* Fix: file filter card */
+  .files-header-card {
+    padding: 1rem !important;
+  }
+
+  /* Fix: agenda panel & divider */
+  .calendar-agenda-divider {
+    margin: 1.5rem 0.25rem 1rem !important;
+    gap: 0.6rem !important;
+  }
+
+  .cal-divider-badge {
+    font-size: 0.72rem !important;
+    padding: 0.25rem 0.75rem !important;
+  }
+
+  .selected-agenda-panel {
+    margin: 0.25rem 0 0 0 !important;
+    padding: 1.15rem 0.95rem !important;
+    border-radius: 1rem !important;
+  }
+
+  .agenda-panel-header {
+    gap: 0.5rem !important;
+    padding-bottom: 0.65rem !important;
+    margin-bottom: 0.75rem !important;
+  }
+
+  .agenda-sub {
+    font-size: 0.7rem !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
+
+  .agenda-cards-mount {
+    gap: 0.65rem !important;
+  }
+
+  .agenda-item-card {
+    padding: 0.85rem 0.8rem !important;
+    border-radius: 0.85rem !important;
+  }
+
+  /* Fix: files list section & AI assistant panel spacing */
+  .files-list-section {
+    margin-top: 0.5rem !important;
+    margin-bottom: 1.5rem !important;
+  }
+
+  .section-divider-modern {
+    margin: 2rem 0 1.5rem !important;
+    gap: 0.65rem !important;
+  }
+
+  .section-divider-modern .divider-badge {
+    font-size: 0.74rem !important;
+    padding: 0.35rem 0.85rem !important;
+  }
+
+  .ai-file-assistant-panel {
+    margin-top: 0 !important;
+  }
+
+  /* Fix: calendar header bar */
+  .calendar-header-bar {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.75rem !important;
+    padding: 1rem 1.1rem !important;
+  }
+
+  .calendar-toolbar-actions {
+    width: 100% !important;
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .calendar-title-wrap .calendar-heading {
+    font-size: 1rem !important;
+  }
+
+  .calendar-sub {
+    font-size: 0.7rem !important;
+    white-space: normal !important;
+  }
+
+  /* Fix: graduation metric grid */
+  .graduation-metric-grid {
+    flex-direction: column !important;
+    gap: 1.25rem !important;
+  }
+
+  /* Fix: progress meta wrap */
+  .progress-meta {
+    flex-wrap: wrap !important;
+    gap: 0.25rem !important;
+    font-size: 0.72rem !important;
+  }
+}
+
+/* Extra small screens (< 380px) */
+@media (max-width: 380px) {
+  .header-container {
+    padding: 0.55rem 0.75rem !important;
+  }
+
+  .main-wrapper {
+    padding: 0.7rem 0.75rem 5rem 0.75rem !important;
+  }
+
+  .brand-title {
+    font-size: 0.9rem !important;
+  }
+
+  .gpa-results-bar {
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  .gpa-badge-number {
+    font-size: 1.3rem !important;
+  }
+
+  .stat-number {
+    font-size: 1.15rem !important;
+  }
+}
+
+/* ====================================================================
+   Navigasi Bawah (Bottom Navigation Bar) — Slim, Modern, Proporsional
+   Height 54px | Ikon kecil | Label micro | FAB center elegan
+   ==================================================================== */
+.mobile-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 54px;
+  background-color: var(--bg-glass);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-top: 1px solid var(--border-color);
+  z-index: 1000;
+  padding: 0;
+  box-shadow: 0 -2px 16px rgba(0, 0, 0, 0.18);
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.bottom-nav-inner {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-around !important;
+  width: 100% !important;
+  max-width: 540px !important;
+  height: 100% !important;
+  padding: 0 0.1rem !important;
+  margin: 0 auto !important;
+}
+
+.bottom-nav-item {
+  flex: 1 1 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 1px !important;
+  background: transparent !important;
+  border: none !important;
+  color: var(--text-muted) !important;
+  font-size: 0.6rem !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  padding: 0.2rem 0.05rem !important;
+  height: 100% !important;
+  transition: color var(--transition-fast) !important;
+  position: relative !important;
+  text-decoration: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+  letter-spacing: 0.01em !important;
+}
+
+.bottom-nav-item:hover {
+  color: var(--text-main) !important;
+}
+
+.bottom-nav-item.active {
+  color: var(--primary) !important;
+  font-weight: 700 !important;
+}
+
+/* Active indicator pill di atas ikon */
+.bottom-nav-item.active::before {
+  content: '';
+  position: absolute !important;
+  top: 4px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 20px !important;
+  height: 3px !important;
+  background: var(--primary) !important;
+  border-radius: 0 0 3px 3px !important;
+}
+
+.bottom-nav-item.bottom-nav-fab.active::before {
+  display: none !important;
+}
+
+.bnav-icon-wrap {
+  width: 22px !important;
+  height: 22px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 1rem !important;
+  transition: transform var(--transition-fast) !important;
+}
+
+.bottom-nav-item.active .bnav-icon-wrap {
+  transform: translateY(-1px) scale(1.08) !important;
+  color: var(--primary) !important;
+}
+
+.bnav-label {
+  font-size: 0.6rem !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  letter-spacing: 0.01em !important;
+}
+
+/* Tombol Center AI FAB di Bottom Nav — lebih kecil & rapi */
+.bottom-nav-fab {
+  position: relative !important;
+}
+
+.bnav-fab-bubble {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 50% !important;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6) !important;
+  color: #fff !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 1rem !important;
+  box-shadow: 0 3px 12px rgba(99, 102, 241, 0.45) !important;
+  margin-top: -10px !important;
+  border: 2.5px solid var(--bg-card) !important;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast) !important;
+}
+
+.bottom-nav-item:hover .bnav-fab-bubble,
+.bottom-nav-item.active .bnav-fab-bubble {
+  transform: scale(1.07) !important;
+  box-shadow: 0 5px 18px rgba(99, 102, 241, 0.65) !important;
+}
+
+.bottom-ai-bubble i {
+  font-size: 0.95rem !important;
+}
+
+/* Mobile Drawer (Hamburger Menu Samping) */
+.mobile-drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 280px;
+  max-width: 80vw;
+  height: 100vh;
+  background-color: var(--bg-card);
+  border-right: 1px solid var(--border-color);
+  z-index: 1050;
+  transform: translateX(-100%);
+  transition: transform var(--transition-normal);
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-lg);
+}
+
+.mobile-drawer.open {
+  transform: translateX(0);
+}
+
+.drawer-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.6);
+  z-index: 1040;
+  display: none;
+}
+
+.drawer-backdrop.show {
+  display: block;
+}
+
+.drawer-header {
+  padding: 1.25rem;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.drawer-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 700;
+  font-size: var(--fs-md);
+  color: var(--text-main);
+}
+
+.drawer-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.drawer-content {
+  flex: 1;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow-y: auto;
+}
+
+.drawer-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.drawer-link {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.drawer-link.active,
+.drawer-link:hover {
+  background-color: rgba(59, 130, 246, 0.12);
+  color: var(--primary);
+  border-color: rgba(59, 130, 246, 0.25);
+}
+
+/* ====================================================================
+   LAYOUT MOBILE: INPUT AI DI ATAS & KALENDER DI BAWAH
+   ==================================================================== */
+.calendar-grid-layout {
+  display: flex;
+  flex-direction: column; /* Vertikal: AI di atas, Kalender di bawah */
+  gap: 1.25rem;
+}
+
+.sidebar-ai-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+.main-calendar-section {
+  width: 100%;
+}
+
+/* ====================================================================
+   2. TABLET BREAKPOINTS (min-width: 640px & 768px)
+   ==================================================================== */
+@media (min-width: 640px) {
+  .brand-subtitle {
+    display: block;
+  }
+
+  .upload-inputs-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .sks-stat-row {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .notes-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 768px) {
+  .main-wrapper {
+    padding: 1.5rem 1.5rem 2rem 1.5rem;
+  }
+
+  .graduation-metric-grid {
+    flex-direction: row;
+    align-items: center;
+    gap: 2.5rem;
+  }
+
+  .gauge-box {
+    flex: 0 0 160px;
+  }
+
+  .gpa-results-bar {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .gpa-badge-label {
+    font-size: 0.75rem;
+  }
+
+  .productivity-split-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  .form-row {
+    flex-direction: row !important;
+    gap: 0.75rem !important;
+  }
+}
+
+/* ====================================================================
+   3. DESKTOP BREAKPOINTS (min-width: 1024px s/d 1440px)
+   - Desktop Sidebar Navigasi Aktif (Kiri)
+   - Bottom Nav Mobile Disembunyikan
+   - Posisi Kiri - Kanan (AI di Kiri, Kalender di Kanan)
+   ==================================================================== */
+@media (min-width: 1024px) {
+
+  /* Tampilkan desktop sidebar */
+  .desktop-sidebar {
+    display: flex !important;
+  }
+
+  /* Desktop horizontal nav di header - tampilkan jika ada */
+  .desktop-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.9rem;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+  }
+
+  .nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+    color: var(--text-main);
+  }
+
+  .nav-link.active {
+    background-color: rgba(59, 130, 246, 0.15);
+    color: var(--primary);
+  }
+
+  /* Sembunyikan navigasi bawah & tombol hamburger di desktop */
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+
+  .mobile-menu-toggle {
+    display: none !important;
+  }
+
+  /* App layout: sidebar di kiri, main content di kanan */
+  .app-layout {
+    flex-direction: row !important;
+    align-items: flex-start;
+  }
+
+  .main-wrapper {
+    padding: 1.5rem 1.75rem 2rem 1.75rem;
+    max-width: none;
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* ================================================================
+     LAYOUT DESKTOP: BERJEJER KIRI - KANAN SECARA RAPI
+     Kiri (380px): Input AI & Filter
+     Kanan (1fr): Interactive FullCalendar.js
+     ================================================================ */
+  .calendar-grid-layout {
+    display: grid;
+    grid-template-columns: 370px 1fr;
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  .sidebar-ai-section {
+    position: sticky;
+    top: 5rem;
+  }
+
+  .calendar-card {
+    min-height: 720px;
+  }
+
+  /* Card hover animations on desktop */
+  .card:hover {
+    transform: translateY(-3px) !important;
+    box-shadow: var(--shadow-md), 0 0 25px rgba(59, 130, 246, 0.1) !important;
+  }
+}
+
+/* ====================================================================
+   4. ULTRA-WIDE & MONITOR LEBAR (max-width: 1440px containment)
+   ==================================================================== */
+@media (min-width: 1280px) {
+  .calendar-grid-layout {
+    grid-template-columns: 400px 1fr;
+  }
+}
+
+@media (min-width: 1440px) {
+  .header-container {
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+}
+
+/* ====================================================================
+   5. DEVICE NOTCH & SAFE AREA (iPhone X / Dynamic Island / Android)
+   ==================================================================== */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .mobile-bottom-nav {
+    padding-bottom: env(safe-area-inset-bottom);
+    height: calc(3.375rem + env(safe-area-inset-bottom));
+  }
+
+  .main-wrapper {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}

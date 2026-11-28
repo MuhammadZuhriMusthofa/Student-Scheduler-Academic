@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description"
+    content="Aplikasi Web Manajemen Akademik Mahasiswa, Kalender Perkuliahan, Pemantau Nilai & IPK, serta Ekstraktor Jadwal Otomatis dengan Google Gemini 2.0 Flash Lite dan Push Notifikasi OneSignal.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Acadix — Academic Planner, AI Scheduler & Grade Monitor</title>
+
+  <!-- PWA Web App Manifest -->
+  <link rel="manifest" href="/manifest.json">
+
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+
+  <!-- Font Awesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- FullCalendar.js v6 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+
+  <!-- Chart.js v4 CDN (untuk visualisasi grafik evaluasi materi AI) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Markdown Parser & DOM Sanitizer (marked.js & DOMPurify) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+
+  <!-- OneSignal Web Push SDK -->
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+
+  <!-- Custom Stylesheets -->
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+  <link rel="stylesheet" href="/css/fullcalendar-custom.css">
+
+  <!-- AUTH: Harus dimuat pertama sebelum konten apapun -->
+  <script src="/js/auth.js"></script>
+</head>
+
+<body class="dark-theme">
+
+  <!-- ==========================================
+       HEADER & NAVIGATION UTAMA (DESKTOP & MOBILE)
+       ========================================== -->
+  <header class="app-header">
+    <div class="header-container">
+
+      <!-- Logo & Brand Identity -->
+      <div class="brand-wrapper">
+        <div class="brand-logo">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <div class="brand-info">
+          <h1 class="brand-title">Acadix<span class="brand-badge">PRO</span></h1>
+          <span class="brand-subtitle">Smart Student Scheduler & Academic Hub</span>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Menu (Horizontal) -->
+      <nav class="desktop-nav" aria-label="Navigasi Utama">
+        <button class="nav-link active" data-tab="tab-calendar">
+          <i class="fa-solid fa-calendar-days"></i>
+          <span>Jadwal & Kalender</span>
+        </button>
+        <button class="nav-link" data-tab="tab-grades">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Nilai & Kelulusan</span>
+        </button>
+        <button class="nav-link" data-tab="tab-files">
+          <i class="fa-solid fa-folder-open"></i>
+          <span>Berkas Kuliah</span>
+        </button>
+        <button class="nav-link" data-tab="tab-tasks">
+          <i class="fa-solid fa-list-check"></i>
+          <span>Tugas & Catatan</span>
+        </button>
+      </nav>
+
+      <!-- Action Buttons & Status Indicators -->
+      <div class="header-actions">
+        <!-- OneSignal Push Notification Toggle Button -->
+        <button id="btn-toggle-notif" class="action-btn notif-btn" title="Aktifkan Push Notifikasi HP">
+          <i class="fa-solid fa-bell"></i>
+          <span class="btn-text">Notifikasi</span>
+          <span id="notif-dot" class="status-dot"></span>
+        </button>
+
+        <!-- Theme Switcher -->
+        <button id="btn-theme-toggle" class="action-btn icon-only" title="Ganti Tema (Gelap/Terang)">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+
+        <!-- User Info + Logout (Desktop only, rapi & proporsional) -->
+        <div class="header-user-info desktop-user-pill">
+          <div class="header-user-avatar"><i class="fa-solid fa-user-graduate"></i></div>
+          <span id="header-user-name" class="user-name-display"></span>
+          <span id="header-user-role" class="user-role-badge"></span>
+        </div>
+        <button onclick="window.logout()" class="action-btn icon-only desktop-logout-btn" title="Keluar dari Akun"
+          id="btn-logout">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
+
+        <!-- Mobile Drawer Toggle Button (Hamburger) -->
+        <button id="btn-mobile-menu" class="action-btn mobile-menu-toggle" aria-label="Buka Menu">
+          <i class="fa-solid fa-bars-staggered"></i>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Mobile Drawer Menu (Slide-in) -->
+  <aside id="mobile-drawer" class="mobile-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-brand">
+        <i class="fa-solid fa-graduation-cap"></i>
+        <span>Menu Navigasi</span>
+      </div>
+      <button id="btn-close-drawer" class="drawer-close" aria-label="Tutup Menu">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="drawer-content">
+      <nav class="drawer-nav">
+        <button class="drawer-link active" data-tab="tab-calendar">
+          <i class="fa-solid fa-calendar-days"></i>
+          <span>Jadwal Kuliah & AI Calendar</span>
+        </button>
+        <button class="drawer-link" data-tab="tab-grades">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Kalkulator IPK & Target SKS</span>
+        </button>
+        <button class="drawer-link" data-tab="tab-files">
+          <i class="fa-solid fa-folder-open"></i>
+          <span>Penyimpanan Berkas Kuliah</span>
+        </button>
+        <button class="drawer-link" data-tab="tab-tasks">
+          <i class="fa-solid fa-list-check"></i>
+          <span>To-Do List & Catatan Dosen</span>
+        </button>
+      </nav>
+
+      <div class="drawer-footer">
+        <div class="drawer-user-card">
+          <div class="drawer-user-avatar"><i class="fa-solid fa-user-graduate"></i></div>
+          <div class="drawer-user-info">
+            <span id="drawer-user-name" class="drawer-user-name">Loading...</span>
+            <span id="drawer-user-role" class="drawer-user-role">Mahasiswa</span>
+          </div>
+        </div>
+        <button onclick="window.logout()" class="drawer-logout-btn">
+          <i class="fa-solid fa-right-from-bracket"></i> Keluar
+        </button>
+        <div class="system-status-pill">
+          <span class="pulse-indicator"></span>
+          <span>Gemini 3.5 Flash Lite Ready</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
+
+  <!-- ==========================================
+       APP LAYOUT: DESKTOP SIDEBAR + CONTENT
+       ========================================== -->
+  <div class="app-layout">
+
+    <!-- DESKTOP SIDEBAR NAVIGATION (Tampil di >= 1024px) -->
+    <nav class="desktop-sidebar" aria-label="Sidebar Navigasi Desktop">
+      <span class="sidebar-nav-label">Menu Utama</span>
+
+      <button class="sidebar-link active" data-tab="tab-calendar">
+        <i class="fa-solid fa-calendar-days"></i>
+        <span>Jadwal & Kalender</span>
+      </button>
+      <button class="sidebar-link" data-tab="tab-grades">
+        <i class="fa-solid fa-chart-line"></i>
+        <span>Nilai & Kelulusan</span>
+      </button>
+      <button class="sidebar-link" data-tab="tab-files">
+        <i class="fa-solid fa-folder-open"></i>
+        <span>Berkas Kuliah</span>
+      </button>
+      <button class="sidebar-link" data-tab="tab-tasks">
+        <i class="fa-solid fa-list-check"></i>
+        <span>Tugas & Catatan</span>
+      </button>
+
+      <div class="sidebar-divider"></div>
+      <span class="sidebar-nav-label">Fitur AI</span>
+
+      <button class="sidebar-link" data-tab="tab-calendar" data-scroll="ai">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <span>AI Input Jadwal</span>
+      </button>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user-card">
+          <div class="sidebar-user-avatar"><i class="fa-solid fa-user-graduate"></i></div>
+          <div>
+            <div id="sidebar-user-name" class="sidebar-user-name">...</div>
+            <div id="sidebar-user-role" class="sidebar-user-role-badge">Mahasiswa</div>
+          </div>
+        </div>
+        <button onclick="window.logout()" class="sidebar-logout-btn" title="Keluar">
+          <i class="fa-solid fa-right-from-bracket"></i> Keluar
+        </button>
+        <div class="sidebar-status-pill">
+          <span class="pulse-indicator"></span>
+          <span>Gemini 3.5 Flash Lite</span>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ==========================================
+       CONTAINER UTAMA APLIKASI
+       ========================================== -->
+    <main class="main-wrapper">
+
+      <!-- BANNER PENGINGAT JADWAL MENDESAK (KOMPAK, ELEGAN & TIDAK TERLALU BESAR) -->
+      <section id="upcoming-alert-banner" class="upcoming-alert-compact">
+        <div class="alert-icon-pill">
+          <i class="fa-solid fa-bell-ring"></i>
+        </div>
+        <div class="alert-compact-content">
+          <div class="alert-header-mini">
+            <span class="alert-label-mini"><i class="fa-solid fa-bolt"></i> JADWAL KULIAH TERDEKAT</span>
+            <span id="upcoming-countdown" class="countdown-badge-mini">Menghitung...</span>
+          </div>
+          <h4 id="upcoming-class-title" class="alert-title-compact">Memuat jadwal kuliah terdekat...</h4>
+          <div id="upcoming-class-meta" class="alert-meta-compact">
+            <span id="upcoming-room"><i class="fa-solid fa-location-dot"></i> Ruang Kuliah</span>
+            <span class="meta-dot-divider">•</span>
+            <span id="upcoming-time"><i class="fa-solid fa-clock"></i> 00:00 WIB</span>
+          </div>
+        </div>
+        <button class="alert-dismiss-btn" onclick="this.parentElement.style.display='none'" title="Tutup Notifikasi">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </section>
+
+      <!-- ==========================================
+         TAB 1: JADWAL, KALENDER AKADEMIK & FITUR AI
+         (Mobile: AI di Atas, Kalender di Bawah)
+         (Desktop: Berjejer Kiri - Kanan)
+         ========================================== -->
+      <div id="tab-calendar" class="tab-pane active">
+        <div class="calendar-grid-layout">
+
+          <!-- KOLOM 1 (MOBILE: ATAS / DESKTOP: KIRI):
+             FITUR AI (INPUT OTOMATIS) & FILTER KALENDER -->
+          <aside class="sidebar-ai-section">
+
+            <!-- KARTU UTAMA: FITUR AI INPUT OTOMATIS -->
+            <div class="card ai-card">
+              <div class="card-header ai-header">
+                <div class="card-title-group">
+                  <div class="ai-sparkle-icon">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  </div>
+                  <div>
+                    <h2 class="card-title">AI Schedule Extractor</h2>
+                    <p class="card-subtitle">Google Gemini 3.5 Flash Lite Input Otomatis</p>
+                  </div>
+                </div>
+                <span class="ai-chip">Model 3.5 Flash Lite</span>
+              </div>
+
+              <div class="card-body">
+                <p class="ai-description">
+                  Tempel teks chat WhatsApp grup kelas atau upload foto jadwal/silabus. AI akan mengekstraknya otomatis
+                  ke dalam kalender & menembak push notifikasi ke HP Anda!
+                </p>
+
+                <!-- Form Ekstraksi AI -->
+                <form id="form-ai-schedule" class="ai-form">
+
+                  <!-- Input Teks Berantakan / Chat WA -->
+                  <div class="form-group">
+                    <label for="ai-raw-text" class="form-label">
+                      <i class="fa-brands fa-whatsapp text-success"></i> Teks Chat WA / Pengumuman Dosen:
+                    </label>
+                    <textarea id="ai-raw-text" class="form-control ai-textarea" rows="4"
+                      placeholder="Contoh: 'Pemberitahuan gaes, jadwal kuliah pengganti Web Lanjut dipindah hari Kamis jam 08:30 di Lab Komputer RPL 3 ya. Wajib bawa laptop.'"></textarea>
+                  </div>
+
+                  <!-- Template Shortcut Pengujian Cepat -->
+                  <div class="quick-samples">
+                    <span class="samples-label">Coba Contoh Cepat:</span>
+                    <button type="button" class="btn-sample" data-sample="kuliah">
+                      <i class="fa-solid fa-chalkboard-user"></i> Chat Kuliah
+                    </button>
+                    <button type="button" class="btn-sample" data-sample="uts">
+                      <i class="fa-solid fa-file-pen"></i> Jadwal Ujian
+                    </button>
+                    <button type="button" class="btn-sample" data-sample="tugas">
+                      <i class="fa-solid fa-triangle-exclamation"></i> Deadline Tugas
+                    </button>
+                  </div>
+
+                  <!-- Tombol & Area Upload Foto Jadwal -->
+                  <div class="form-group">
+                    <label class="form-label">
+                      <i class="fa-solid fa-camera text-primary"></i> Atau Upload Foto Jadwal / Silabus:
+                    </label>
+
+                    <div id="dropzone-photo" class="photo-dropzone">
+                      <input type="file" id="ai-schedule-photo" accept="image/*" class="file-input-hidden">
+                      <div class="dropzone-content">
+                        <div class="dropzone-icon">
+                          <i class="fa-solid fa-cloud-arrow-up"></i>
+                        </div>
+                        <span class="dropzone-text">Pilih atau seret foto jadwal di sini</span>
+                        <span class="dropzone-hint">Format JPG, PNG, WebP (Maks. 15MB)</span>
+                      </div>
+
+                      <!-- Preview Thumbnail saat foto dipilih -->
+                      <div id="photo-preview-wrap" class="photo-preview-wrap" style="display: none;">
+                        <img id="photo-preview-img" src="" alt="Preview Jadwal" class="preview-img">
+                        <div class="photo-preview-info">
+                          <span id="photo-preview-name" class="photo-name">jadwal.jpg</span>
+                          <button type="button" id="btn-remove-photo" class="btn-remove-photo" title="Hapus Foto">
+                            <i class="fa-solid fa-trash-can"></i>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Tombol Submit Ekstraksi AI -->
+                  <button type="submit" id="btn-run-ai" class="btn btn-primary btn-block ai-submit-btn">
+                    <span class="btn-spinner" style="display: none;">
+                      <i class="fa-solid fa-circle-notch fa-spin"></i>
+                    </span>
+                    <i class="fa-solid fa-robot"></i>
+                    <span>Ekstrak Jadwal Otomatis</span>
+                  </button>
+                </form>
+
+                <!-- Live Feedback Notifikasi OneSignal Banner -->
+                <div id="ai-result-banner" class="ai-result-card" style="display: none;">
+                  <div class="result-header">
+                    <i class="fa-solid fa-circle-check text-success"></i>
+                    <strong id="ai-result-title">Jadwal Berhasil Ditambahkan!</strong>
+                  </div>
+                  <p id="ai-result-desc" class="result-desc"></p>
+                  <div id="ai-onesignal-status" class="onesignal-pill">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span id="onesignal-status-text">Mengirim Notifikasi OneSignal ke HP...</span>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- KARTU FILTER KALENDER & LEGENDA WARNA -->
+            <div class="card filter-card">
+              <div class="card-header">
+                <h3 class="card-title-sm"><i class="fa-solid fa-filter"></i> Filter & Kategori</h3>
+              </div>
+              <div class="card-body">
+                <div class="category-filters">
+                  <button class="filter-chip active" data-filter="all">
+                    <span class="color-dot dot-all"></span> Semua
+                  </button>
+                  <button class="filter-chip" data-filter="class">
+                    <span class="color-dot dot-class"></span> Kuliah
+                  </button>
+                  <button class="filter-chip" data-filter="exam">
+                    <span class="color-dot dot-exam"></span> Ujian
+                  </button>
+                  <button class="filter-chip" data-filter="academic">
+                    <span class="color-dot dot-academic"></span> Kalender Akademik
+                  </button>
+                  <button class="filter-chip" data-filter="task">
+                    <span class="color-dot dot-task"></span> Tugas
+                  </button>
+                </div>
+
+                <!-- Quick Stats Jadwal -->
+                <div class="calendar-summary-mini">
+                  <div class="summary-item">
+                    <span class="summary-val" id="count-total-events">0</span>
+                    <span class="summary-lbl">Total Agenda</span>
+                  </div>
+                  <div class="summary-item">
+                    <span class="summary-val" id="count-classes">0</span>
+                    <span class="summary-lbl">Kuliah</span>
+                  </div>
+                  <div class="summary-item">
+                    <span class="summary-val" id="count-exams">0</span>
+                    <span class="summary-lbl">Ujian</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </aside>
+
+          <!-- KOLOM 2 (MOBILE: BAWAH / DESKTOP: KANAN):
+             INTERACTIVE FULLCALENDAR.JS -->
+          <section class="main-calendar-section">
+            <div class="card calendar-card">
+
+              <!-- Calendar Top Toolbar -->
+              <div class="calendar-header-bar">
+                <div class="calendar-title-wrap">
+                  <h2 class="calendar-heading">Kalender Akademik & Jadwal Kuliah</h2>
+                  <span class="calendar-sub">Terintegrasi otomatis dengan AI Parser & Notifikasi OneSignal</span>
+                </div>
+
+                <div class="calendar-toolbar-actions">
+                  <button id="btn-add-event-manual" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-plus"></i> Tambah Manual
+                  </button>
+                  <button id="btn-refresh-calendar" class="btn btn-icon btn-sm" title="Refresh Jadwal">
+                    <i class="fa-solid fa-rotate"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- FullCalendar Container Element -->
+              <div id="fullcalendar-view" class="calendar-mount"></div>
+
+              <!-- PEMISAH ELEGAN: Jarak Fleksibel Antara Kalender & Agenda -->
+              <div class="calendar-agenda-divider">
+                <span class="cal-divider-line"></span>
+                <span class="cal-divider-badge"><i class="fa-solid fa-list-ul text-primary"></i> Rincian Agenda
+                  Harian</span>
+                <span class="cal-divider-line"></span>
+              </div>
+
+              <!-- AGENDA DETAIL TANGGAL TERPILIH (FLEKSIBEL, RAPI & DETAIL UNTUK MOBILE & DESKTOP) -->
+              <div id="calendar-selected-agenda" class="selected-agenda-panel">
+                <div class="agenda-panel-header">
+                  <div class="agenda-panel-left">
+                    <div class="agenda-icon-badge">
+                      <i class="fa-solid fa-calendar-check text-primary"></i>
+                    </div>
+                    <div>
+                      <h4 id="agenda-date-heading" class="agenda-heading">Agenda Terpilih</h4>
+                      <span id="agenda-date-meta" class="agenda-sub">Ketuk tanggal di kalender untuk melihat detail
+                        jadwal lengkap</span>
+                    </div>
+                  </div>
+                  <div class="agenda-panel-right">
+                    <span id="agenda-count-badge" class="badge-agenda-counter">0 Agenda</span>
+                  </div>
+                </div>
+
+                <!-- List Kartu Jadwal Detail untuk Tanggal Terpilih -->
+                <div id="agenda-cards-mount" class="agenda-cards-mount">
+                  <!-- Diisi otomatis oleh JavaScript saat tanggal dipilih / load hari ini -->
+                </div>
+              </div>
+
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- ==========================================
+         TAB 2: PEMANTAU NILAI & KELULUSAN
+         (Kalkulator IPS/IPK & Target Kelulusan SKS)
+         ========================================== -->
+      <div id="tab-grades" class="tab-pane">
+        <div class="grades-dashboard-layout">
+
+          <!-- TARGET KELULUSAN SKS SECTION -->
+          <section class="card graduation-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title"><i class="fa-solid fa-user-graduate text-accent"></i> Pemantau Target Kelulusan
+                  SKS</h2>
+                <p class="card-subtitle">Pantau sisa SKS menuju gelar Sarjana (S.Kom / S.T / S.Si)</p>
+              </div>
+              <span class="badge-status-ontrack" id="graduation-status-badge">
+                <i class="fa-solid fa-circle-check"></i> On Track Lulus 7-8 Semester
+              </span>
+            </div>
+
+            <div class="card-body">
+              <div class="graduation-metric-grid">
+
+                <!-- Circular Progress Gauge SKS -->
+                <div class="gauge-box">
+                  <div class="circular-progress" id="sks-circular-gauge">
+                    <div class="inner-circle">
+                      <span id="sks-percentage-text" class="percentage-val">0%</span>
+                      <span class="percentage-label">SKS Tuntas</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- SKS Metrics & Target Details -->
+                <div class="sks-details-box">
+                  <div class="sks-stat-row">
+                    <div class="stat-card">
+                      <span class="stat-title">SKS Ditempuh</span>
+                      <span id="val-sks-completed" class="stat-number">0</span>
+                      <span class="stat-sub">SKS telah lulus</span>
+                    </div>
+                    <div class="stat-card">
+                      <span class="stat-title">Target Kelulusan</span>
+                      <span id="val-sks-target" class="stat-number">144</span>
+                      <span class="stat-sub">Standar S1 Nasional</span>
+                    </div>
+                    <div class="stat-card highlight">
+                      <span class="stat-title">Sisa SKS</span>
+                      <span id="val-sks-remaining" class="stat-number">0</span>
+                      <span class="stat-sub">Lagi menuju Wisuda</span>
+                    </div>
+                    <div class="stat-card">
+                      <span class="stat-title">Estimasi Sisa</span>
+                      <span id="val-semester-remaining" class="stat-number">0</span>
+                      <span class="stat-sub">Semester perkuliahan</span>
+                    </div>
+                  </div>
+
+                  <!-- Linear Progress Bar -->
+                  <div class="progress-bar-container">
+                    <div class="progress-meta">
+                      <span>Progress Menuju Skripsi & Wisuda</span>
+                      <strong id="progress-sks-ratio">0 / 144 SKS</strong>
+                    </div>
+                    <div class="progress-track">
+                      <div id="progress-sks-fill" class="progress-fill" style="width: 0%;"></div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </section>
+
+          <!-- KALKULATOR IPS & IPK SIMULASI -->
+          <section class="card gpa-calculator-card">
+            <div class="card-header flex-between">
+              <div>
+                <h2 class="card-title"><i class="fa-solid fa-calculator text-primary"></i> Kalkulator Simulasi IPS & IPK
+                </h2>
+                <p class="card-subtitle">Uji coba target nilai huruf mata kuliah semester ini untuk memproyeksikan IPK
+                  akhir</p>
+              </div>
+              <button id="btn-add-course-grade" class="btn btn-secondary btn-sm">
+                <i class="fa-solid fa-plus"></i> Tambah Matkul
+              </button>
+            </div>
+
+            <div class="card-body">
+
+              <!-- Summary IPK & IPS Cards -->
+              <div class="gpa-results-bar">
+                <div class="gpa-badge-card current">
+                  <span class="gpa-badge-label">IPS Semester Ini (Simulasi)</span>
+                  <span id="display-ips-sim" class="gpa-badge-number">4.00</span>
+                  <span id="display-ips-status" class="gpa-badge-status">Sangat Memuaskan</span>
+                </div>
+                <div class="gpa-badge-card projection">
+                  <span class="gpa-badge-label">Proyeksi IPK Kumulatif Akhir</span>
+                  <span id="display-ipk-proj" class="gpa-badge-number">3.85</span>
+                  <span id="display-ipk-predicate" class="gpa-badge-status predicate-cumlaude">Cum Laude 🎓</span>
+                </div>
+                <div class="gpa-badge-card prior">
+                  <span class="gpa-badge-label">IPK Kumulatif Sebelumnya</span>
+                  <input type="number" id="input-ipk-prior" step="0.01" min="0" max="4.0" value="3.78"
+                    class="form-control-compact">
+                  <span class="gpa-badge-sub">Dari semester lampau</span>
+                </div>
+                <div class="gpa-badge-card prior">
+                  <span class="gpa-badge-label">SKS Lulus Sebelumnya</span>
+                  <input type="number" id="input-sks-prior" step="1" min="0" max="144" value="96"
+                    class="form-control-compact">
+                  <span class="gpa-badge-sub">SKS Kumulatif Lampau</span>
+                </div>
+              </div>
+
+              <!-- Tabel Interaktif Mata Kuliah & Grade -->
+              <div class="table-responsive">
+                <table class="table-grades" id="table-grades-calc">
+                  <thead>
+                    <tr>
+                      <th>Kode / Nama Mata Kuliah</th>
+                      <th style="width: 100px;">SKS</th>
+                      <th style="width: 130px;">Target Nilai</th>
+                      <th style="width: 110px;">Bobot</th>
+                      <th style="width: 120px;">SKS × Bobot</th>
+                      <th style="width: 70px;">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="grades-table-body">
+                    <!-- Diisi secara dinamis melalui JavaScript -->
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td><strong>Total SKS Semester Ini</strong></td>
+                      <td id="calc-total-sks" class="text-bold">0</td>
+                      <td colspan="2" class="text-right"><strong>Total Mutu (K × N):</strong></td>
+                      <td id="calc-total-mutu" class="text-bold">0.0</td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              <div class="grades-action-bar">
+                <button id="btn-save-grades" class="btn btn-primary">
+                  <i class="fa-solid fa-floppy-disk"></i> Simpan Konfigurasi Nilai
+                </button>
+                <button id="btn-reset-grades" class="btn btn-outline">
+                  <i class="fa-solid fa-arrow-rotate-left"></i> Reset ke Standar
+                </button>
+              </div>
+
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- ==========================================
+         TAB 3: PENYIMPANAN BERKAS / TUGAS KULIAH
+         (Modul, PDF Materi, Scan KTM, dsb.)
+         ========================================== -->
+      <div id="tab-files" class="tab-pane">
+        <div class="files-management-layout">
+
+          <div class="card files-header-card">
+            <div class="files-header-content">
+              <div class="card-title-group-spacious">
+                <div class="header-icon-badge folder-badge">
+                  <i class="fa-solid fa-folder-tree"></i>
+                </div>
+                <div class="header-title-meta">
+                  <h2 class="card-title">Penyimpanan Berkas Kuliah</h2>
+                  <p class="card-subtitle">Kelompokkan PDF materi, modul kuliah, scan KTM, dan file tugas berdasarkan
+                    mata kuliah</p>
+                </div>
+              </div>
+
+              <!-- Filter Kategori Matkul (Spacious & Nyaman Dipandang) -->
+              <div class="file-filter-wrapper-spacious">
+                <label for="filter-course-files" class="filter-control-label">
+                  <i class="fa-solid fa-filter text-primary"></i> Filter Kategori Mata Kuliah:
+                </label>
+                <div class="select-styled-container">
+                  <select id="filter-course-files" class="form-control select-modern">
+                    <option value="all">Semua Mata Kuliah & Dokumen</option>
+                    <option value="Pemrograman Web Lanjut">Pemrograman Web Lanjut</option>
+                    <option value="Basis Data Lanjut">Basis Data Lanjut</option>
+                    <option value="Kecerdasan Buatan">Kecerdasan Buatan</option>
+                    <option value="Dokumen Penting">Dokumen Penting / Scan KTM</option>
+                  </select>
+                  <i class="fa-solid fa-chevron-down select-chevron-icon"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Area Upload Berkas Baru -->
+          <div class="card file-upload-card">
+            <div class="card-body">
+              <form id="form-upload-file" class="file-upload-form">
+                <div class="upload-inputs-row">
+
+                  <div class="form-group flex-1">
+                    <label for="input-file-course" class="form-label">Mata Kuliah / Kategori:</label>
+                    <input type="text" id="input-file-course" class="form-control"
+                      placeholder="Misal: Pemrograman Web Lanjut" required>
+                  </div>
+
+                  <div class="form-group flex-1">
+                    <label for="input-file-type" class="form-label">Jenis Berkas:</label>
+                    <select id="input-file-type" class="form-control">
+                      <option value="Materi Kuliah">Materi Kuliah (Slide / PPT)</option>
+                      <option value="Modul / Silabus">Modul Praktikum / Silabus</option>
+                      <option value="Tugas & Laporan">Tugas Kuliah / Laporan</option>
+                      <option value="Scan KTM">Scan KTM / Dokumen Kampus</option>
+                      <option value="Lainnya">Lainnya</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group flex-2">
+                    <label class="form-label">Pilih Dokumen (PDF, DOCX, ZIP, Gambar):</label>
+                    <div class="custom-file-picker">
+                      <input type="file" id="input-course-file" class="file-picker-input" required>
+                      <label for="input-course-file" class="file-picker-btn">
+                        <i class="fa-solid fa-arrow-up-from-bracket"></i>
+                        <span id="picked-file-label">Pilih Dokumen...</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="form-group align-end">
+                    <button type="submit" id="btn-submit-upload" class="btn btn-primary">
+                      <i class="fa-solid fa-cloud-arrow-up"></i> Unggah Berkas
+                    </button>
+                  </div>
+
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Area List Berkas Tersimpan (Rapi, Luas, & Berjarak Nyaman) -->
+          <section class="files-list-section">
+            <div class="files-list-header flex-between">
+              <div class="files-list-title-wrap">
+                <h3 class="files-list-heading"><i class="fa-solid fa-folder-open text-primary"></i> Berkas Tersimpan
+                </h3>
+                <span class="files-list-sub">Klik berkas untuk mengunduh atau gunakan Asisten AI di bawah untuk latihan
+                  soal</span>
+              </div>
+            </div>
+            <!-- Grid Tampilan Berkas -->
+            <div class="files-grid-container" id="files-grid-list">
+              <!-- Render dinamis dari file-manager.js -->
+            </div>
+          </section>
+
+          <!-- MODERN SECTION DIVIDER: Pemisah Elegan Antara Berkas & AI Asisten -->
+          <div class="section-divider-modern">
+            <span class="divider-line"></span>
+            <span class="divider-badge"><i class="fa-solid fa-wand-magic-sparkles text-warning"></i> Fitur AI Asisten
+              Berkas</span>
+            <span class="divider-line"></span>
+          </div>
+
+          <!-- AI FILE ASSISTANT PANEL (Terpisah & Nyaman Dipandang) -->
+          <div class="card ai-file-assistant-panel" id="ai-file-panel">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="ai-sparkle-icon" style="background: linear-gradient(135deg, #f59e0b, #ef4444);">
+                  <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                  <h3 class="card-title">Asisten AI Berkas</h3>
+                  <p class="card-subtitle">Pilih file, buat soal latihan, dan chat evaluasi dengan Gemini AI</p>
+                </div>
+              </div>
+              <span class="ai-chip">Gemini 3.5 Flash Lite</span>
+            </div>
+            <div class="card-body">
+              <!-- Step 1: Pilih File & Konfigurasi Kuis -->
+              <div class="ai-file-step" id="ai-step-select">
+                <label class="form-label"><i class="fa-solid fa-file-circle-check text-warning"></i> Pilih Berkas yang
+                  Sudah Diunggah:</label>
+                <div style="display:flex; gap:0.5rem; align-items:center; margin-bottom:0.75rem;">
+                  <select id="ai-file-selector" class="form-control select-modern" style="flex:1;">
+                    <option value="">-- Pilih berkas dari daftar Anda --</option>
+                  </select>
+                  <button id="btn-ai-refresh-files" class="btn btn-outline btn-icon" title="Perbarui daftar berkas">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                  </button>
+                </div>
+
+                <!-- Konfigurasi Soal Latihan -->
+                <div class="ai-quiz-config-grid"
+                  style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:0.75rem; margin-bottom:1rem; padding:0.85rem; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); border-radius:var(--radius-md);">
+                  <div>
+                    <label for="ai-quiz-count" class="form-label" style="font-size:0.75rem; margin-bottom:0.3rem;"><i
+                        class="fa-solid fa-hashtag text-primary"></i> Jumlah Soal:</label>
+                    <select id="ai-quiz-count" class="form-control" style="font-size:0.85rem; padding:0.4rem 0.6rem;">
+                      <option value="5" selected>5 Soal (Cepat & Padat)</option>
+                      <option value="10">10 Soal (Latihan Standar)</option>
+                      <option value="20">20 Soal (Latihan Mendalam)</option>
+                      <option value="25">25 Soal (Simulasi Ujian Ringkas)</option>
+                      <option value="30">30 Soal (Simulasi Ujian UTS/UAS)</option>
+                      <option value="35">35 Soal (Bank Soal Komprehensif)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="ai-quiz-difficulty" class="form-label"
+                      style="font-size:0.75rem; margin-bottom:0.3rem;"><i
+                        class="fa-solid fa-layer-group text-warning"></i> Tingkat Kesulitan:</label>
+                    <select id="ai-quiz-difficulty" class="form-control"
+                      style="font-size:0.85rem; padding:0.4rem 0.6rem;">
+                      <option value="campuran" selected>Campuran (Mudah ➔ Sedang ➔ Sulit)</option>
+                      <option value="mudah">Mudah (Dasar & Definisi)</option>
+                      <option value="sedang">Sedang (Analisis Konsep)</option>
+                      <option value="sulit">Sulit (Penerapan & Studi Kasus)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div id="ai-selected-file-info"
+                  style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.75rem; min-height:1.2rem;"></div>
+
+                <div class="ai-file-actions" style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                  <button id="btn-ai-generate-questions" class="btn btn-primary" disabled>
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Buat Soal Latihan
+                  </button>
+                  <button id="btn-ai-open-chat" class="btn btn-secondary" disabled>
+                    <i class="fa-solid fa-chart-line"></i> Chat Evaluasi AI
+                  </button>
+                </div>
+              </div>
+
+              <!-- INTERACTIVE QUIZ CONTAINER -->
+              <div id="ai-quiz-container" style="display:none; margin-top:1.5rem;">
+                <!-- Loading State -->
+                <div id="ai-quiz-loading" class="ai-loading-box"
+                  style="display:none; text-align:center; padding:2.5rem 1rem;">
+                  <div class="spinner-modern" style="margin:0 auto 1rem; width:45px; height:45px; border-width:4px;">
+                  </div>
+                  <h4 style="font-size:1.05rem; margin-bottom:0.4rem;">AI Sedang Membaca Dokumen & Menyusun Soal...</h4>
+                  <p style="font-size:0.82rem; color:var(--text-muted);">Mengekstrak materi, menganalisis konsep kunci,
+                    dan merumuskan kunci jawaban serta pembahasannya.</p>
+                </div>
+
+                <!-- Error State with Retry -->
+                <div id="ai-quiz-error" class="ai-error-box"
+                  style="display:none; padding:1.25rem; border-radius:var(--radius-md); background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); margin-bottom:1rem;">
+                  <div style="display:flex; align-items:center; gap:0.75rem;">
+                    <i class="fa-solid fa-circle-exclamation text-danger" style="font-size:1.5rem;"></i>
+                    <div style="flex:1;">
+                      <strong id="ai-quiz-error-msg" style="color:#f87171; display:block; font-size:0.9rem;">Gagal
+                        membuat soal latihan.</strong>
+                      <span style="font-size:0.78rem; color:var(--text-muted);">Silakan coba lagi atau pastikan file
+                        Anda berisi teks yang dapat dibaca.</span>
+                    </div>
+                    <button id="btn-quiz-retry" class="btn btn-sm btn-outline"><i class="fa-solid fa-rotate-right"></i>
+                      Coba Lagi</button>
+                  </div>
+                </div>
+
+                <!-- Active Quiz Player -->
+                <div id="ai-quiz-player" style="display:none;">
+                  <!-- Quiz Progress Bar -->
+                  <div class="quiz-progress-wrapper" style="margin-bottom:1.25rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+                      <span id="ai-quiz-progress-text"
+                        style="font-weight:700; font-size:0.85rem; color:var(--primary);">Soal 1 dari 5</span>
+                      <div style="display:flex; gap:0.4rem;">
+                        <span id="ai-quiz-badge-difficulty" class="badge-difficulty badge-mudah">Mudah</span>
+                        <span id="ai-quiz-badge-topic" class="badge-topic">Topik Materi</span>
+                      </div>
+                    </div>
+                    <div class="quiz-progress-bar-bg"
+                      style="width:100%; height:6px; background:rgba(255,255,255,0.1); border-radius:999px; overflow:hidden;">
+                      <div id="ai-quiz-progress-fill"
+                        style="width:20%; height:100%; background:linear-gradient(90deg, var(--primary), #8b5cf6); transition:width 0.3s ease;">
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Question Card -->
+                  <div class="quiz-question-box"
+                    style="background:var(--bg-glass); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:1.25rem; margin-bottom:1rem;">
+                    <h4 id="ai-quiz-question-text"
+                      style="font-size:1rem; font-weight:600; line-height:1.5; margin-bottom:1.2rem;">Pertanyaan soal
+                      kuis akan muncul di sini?</h4>
+
+                    <!-- Multiple Choice Options -->
+                    <div id="ai-quiz-options-container" style="display:flex; flex-direction:column; gap:0.6rem;"></div>
+
+                    <!-- Short Answer / Essay Input (jika tipe bukan pilihan ganda) -->
+                    <div id="ai-quiz-text-container" style="display:none; margin-top:0.5rem;">
+                      <textarea id="ai-quiz-text-input" class="form-control" rows="3"
+                        placeholder="Tuliskan jawaban singkat Anda di sini..."></textarea>
+                      <button id="btn-quiz-submit-text" class="btn btn-secondary btn-sm" style="margin-top:0.6rem;">
+                        <i class="fa-solid fa-check"></i> Periksa Jawaban
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Explanation / Feedback Box (Muncul setelah menjawab) -->
+                  <div id="ai-quiz-explanation"
+                    style="display:none; padding:1rem; border-radius:var(--radius-md); margin-bottom:1.25rem;">
+                    <div style="display:flex; align-items:flex-start; gap:0.6rem;">
+                      <i id="ai-quiz-feedback-icon" class="fa-solid fa-circle-check"
+                        style="font-size:1.25rem; margin-top:0.15rem;"></i>
+                      <div style="flex:1;">
+                        <strong id="ai-quiz-feedback-title"
+                          style="display:block; font-size:0.9rem; margin-bottom:0.35rem;">Jawaban Benar!</strong>
+                        <div id="ai-quiz-feedback-text"
+                          style="font-size:0.83rem; line-height:1.5; color:var(--text-main);"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Quiz Navigation Buttons -->
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <button id="btn-quiz-exit" class="btn btn-outline btn-sm"><i class="fa-solid fa-xmark"></i> Keluar
+                      Kuis</button>
+                    <button id="btn-quiz-next" class="btn btn-primary" style="display:none;">
+                      Pertanyaan Selanjutnya <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Final Quiz Score & Summary View -->
+                <div id="ai-quiz-summary"
+                  style="display:none; padding:1.5rem; background:var(--bg-glass); border:1px solid var(--border-color); border-radius:var(--radius-lg); text-align:center;">
+                  <div class="score-circle-wrapper"
+                    style="width:110px; height:110px; border-radius:50%; margin:0 auto 1rem; display:flex; flex-direction:column; align-items:center; justify-content:center; border:4px solid var(--primary); background:rgba(59,130,246,0.1); box-shadow:0 0 25px rgba(59,130,246,0.3);">
+                    <span id="ai-quiz-score-val"
+                      style="font-size:2rem; font-weight:800; color:var(--primary);">100</span>
+                    <span
+                      style="font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">Skor
+                      Akhir</span>
+                  </div>
+                  <h3 id="ai-quiz-summary-heading" style="font-size:1.25rem; margin-bottom:0.3rem;">Luar Biasa!
+                    Pemahaman Sangat Baik</h3>
+                  <p id="ai-quiz-summary-desc"
+                    style="font-size:0.85rem; color:var(--text-muted); margin-bottom:1.5rem;">Anda berhasil menjawab 5
+                    dari 5 pertanyaan dengan tepat.</p>
+
+                  <!-- Topic Mastery Breakdown -->
+                  <div class="ai-quiz-breakdown-box"
+                    style="text-align:left; margin-bottom:1.5rem; border-radius:var(--radius-md); padding:1rem; border:1px solid var(--border-color);">
+                    <h4
+                      style="font-size:0.85rem; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted); margin-bottom:0.75rem;">
+                      <i class="fa-solid fa-chart-pie text-warning"></i> Penguasaan per Topik Materi:
+                    </h4>
+                    <div id="ai-quiz-topic-breakdown" style="display:flex; flex-direction:column; gap:0.6rem;"></div>
+                  </div>
+
+                  <div style="display:flex; gap:0.75rem; justify-content:center; flex-wrap:wrap;">
+                    <button id="btn-quiz-restart" class="btn btn-outline">
+                      <i class="fa-solid fa-rotate-left"></i> Ulangi Latihan
+                    </button>
+                    <button id="btn-quiz-consult-ai" class="btn btn-primary">
+                      <i class="fa-solid fa-chart-line"></i> Evaluasi Menyeluruh dengan AI
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- AI EVALUATION & CHAT PANEL -->
+              <div id="ai-chat-panel" style="display:none; margin-top:1.5rem;">
+                <div class="ai-chat-header"
+                  style="display:flex; align-items:center; justify-content:space-between; padding:0.85rem 1rem; background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.25); border-radius:var(--radius-md) var(--radius-md) 0 0;">
+                  <div style="display:flex; align-items:center; gap:0.6rem;">
+                    <i class="fa-solid fa-graduation-cap text-primary" style="font-size:1.2rem;"></i>
+                    <div>
+                      <strong style="font-size:0.9rem; display:block;">Evaluasi & Konsultasi AI Akademik</strong>
+                      <span id="ai-chat-file-name" style="font-size:0.75rem; color:var(--text-muted);">Berkas: -</span>
+                    </div>
+                  </div>
+                  <button id="btn-ai-close-chat" class="btn btn-icon btn-sm btn-ghost" title="Tutup Chat"><i
+                      class="fa-solid fa-xmark"></i></button>
+                </div>
+
+                <!-- Skill Analytics & Topic Progress Section -->
+                <div id="ai-eval-analytics-card" class="ai-analytics-card">
+                  <!-- Summary Stat Cards -->
+                  <div class="ai-stat-grid">
+                    <div class="ai-stat-card">
+                      <div class="ai-stat-icon text-primary"><i class="fa-solid fa-trophy"></i></div>
+                      <div class="ai-stat-info">
+                        <span class="ai-stat-val" id="ai-stat-avg-score">-%</span>
+                        <span class="ai-stat-lbl">Rerata Skor</span>
+                      </div>
+                    </div>
+                    <div class="ai-stat-card">
+                      <div class="ai-stat-icon text-info"><i class="fa-solid fa-list-check"></i></div>
+                      <div class="ai-stat-info">
+                        <span class="ai-stat-val" id="ai-stat-total-sessions">0</span>
+                        <span class="ai-stat-lbl">Sesi Latihan</span>
+                      </div>
+                    </div>
+                    <div class="ai-stat-card">
+                      <div class="ai-stat-icon text-success"><i class="fa-solid fa-circle-check"></i></div>
+                      <div class="ai-stat-info">
+                        <span class="ai-stat-val" id="ai-stat-strong-count">0</span>
+                        <span class="ai-stat-lbl">Topik Kuat (≥70%)</span>
+                      </div>
+                    </div>
+                    <div class="ai-stat-card">
+                      <div class="ai-stat-icon text-warning"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                      <div class="ai-stat-info">
+                        <span class="ai-stat-val" id="ai-stat-weak-count">0</span>
+                        <span class="ai-stat-lbl">Perlu Penguatan</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- View Switcher & Title Header -->
+                  <div class="ai-analytics-header">
+                    <div class="ai-analytics-title">
+                      <i class="fa-solid fa-chart-simple text-primary"></i>
+                      <span>Peta Penguasaan Materi per Topik</span>
+                    </div>
+                    <div class="ai-view-toggle">
+                      <button id="btn-view-bars" class="btn-toggle active"
+                        title="Tampilkan Daftar & Progress Bar Topik">
+                        <i class="fa-solid fa-bars-progress"></i> Daftar & Bar
+                      </button>
+                      <button id="btn-view-radar" class="btn-toggle" title="Tampilkan Grafik Radar Ringkas">
+                        <i class="fa-solid fa-chart-pie"></i> Radar Ringkas
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- View 1: Horizontal Topic Progress List (Scalable, Primary) -->
+                  <div id="ai-topic-bars-view" class="ai-topic-bars-container">
+                    <!-- Search / Filter (Tampil jika topik > 8) -->
+                    <div id="ai-topic-search-wrap" style="display:none; margin-bottom:0.75rem;">
+                      <div class="input-icon-wrap" style="position:relative;">
+                        <i class="fa-solid fa-magnifying-glass"
+                          style="position:absolute; left:0.75rem; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:0.8rem;"></i>
+                        <input type="text" id="ai-topic-search" class="form-control form-control-sm"
+                          placeholder="Cari topik materi..."
+                          style="padding-left:2.2rem; font-size:0.8rem; border-radius:var(--radius-sm);">
+                      </div>
+                    </div>
+
+                    <!-- Container Baris Topik -->
+                    <div id="ai-topic-list-items" class="ai-topic-list-items">
+                      <!-- Dynamic rendering by JS -->
+                    </div>
+
+                    <!-- Tombol Expand "Lihat Semua Topik" -->
+                    <div id="ai-topic-expand-wrap" style="display:none; text-align:center; margin-top:0.6rem;">
+                      <button id="btn-toggle-all-topics" class="btn btn-sm btn-ghost"
+                        style="font-size:0.75rem; color:var(--primary); font-weight:600;">
+                        <i class="fa-solid fa-chevron-down"></i> Lihat Semua Topik (<span
+                          id="ai-topic-hidden-count">0</span> lagi)
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- View 2: Radar Chart View (Cleaned, Padded, & Themed) -->
+                  <div id="ai-topic-radar-view" class="ai-topic-radar-container" style="display:none;">
+                    <!-- Fallback jika topik < 3 -->
+                    <div id="ai-topic-radar-fallback"
+                      style="display:none; text-align:center; padding:1.5rem 1rem; border:1px dashed var(--border-color); border-radius:var(--radius-md); background:var(--bg-card); margin-bottom:1rem;">
+                      <div style="font-size:2rem; margin-bottom:0.5rem;">📊</div>
+                      <h4 style="font-size:0.95rem; font-weight:700; margin-bottom:0.35rem; color:var(--text-main);">
+                        Butuh Minimal 3 Topik untuk Radar</h4>
+                      <p style="font-size:0.8rem; color:var(--text-muted); max-width:420px; margin:0 auto 1rem;">
+                        Grafik radar membutuhkan minimal 3 topik agar membentuk jaring poligon evaluasi yang akurat.
+                        Saat ini baru tersedia <span id="ai-radar-fallback-count"
+                          style="font-weight:700; color:var(--primary);">0</span> topik.
+                      </p>
+                      <button class="btn btn-sm btn-primary" onclick="window.aiFileAssistant?.switchViewMode('bars')">
+                        <i class="fa-solid fa-chart-simple"></i> Buka Tampilan Daftar & Bar
+                      </button>
+                      <!-- Mini bars preview inside fallback -->
+                      <div id="ai-radar-fallback-bars" style="margin-top:1.25rem; text-align:left;"></div>
+                    </div>
+
+                    <!-- Canvas Radar Wrapper (Tampil jika >= 3 topik) -->
+                    <div id="ai-topic-radar-canvas-wrap" class="ai-radar-canvas-wrap">
+                      <canvas id="ai-topic-chart"></canvas>
+                    </div>
+                    <div id="ai-radar-info-note"
+                      style="font-size:0.75rem; color:var(--text-muted); text-align:center; margin-top:0.6rem; font-weight:500;">
+                      <i class="fa-solid fa-circle-info text-primary"></i> Label topik dirancang dinamis dengan skala
+                      penguasaan 0–100%. Arahkan kursor atau sentuh titik untuk melihat detail topik.
+                    </div>
+                  </div>
+
+                  <!-- Empty State (jika belum ada sesi kuis sama sekali) -->
+                  <div id="ai-analytics-empty" class="ai-analytics-empty" style="display:none;">
+                    <i class="fa-solid fa-chart-line text-muted"
+                      style="font-size:2rem; margin-bottom:0.5rem; opacity:0.5;"></i>
+                    <p style="margin:0; font-size:0.82rem; color:var(--text-muted);">
+                      Belum ada riwayat latihan. Klik tombol <strong>"Buat Soal Latihan"</strong> untuk menguji
+                      pemahaman dan memetakan kemampuan topik Anda.
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Quick Action Prompt Suggestions -->
+                <div class="ai-quick-prompts"
+                  style="display:flex; gap:0.4rem; flex-wrap:wrap; padding:0.75rem 1rem; background:var(--bg-glass); border-left:1px solid var(--border-color); border-right:1px solid var(--border-color);">
+                  <button class="ai-quick-btn"
+                    data-prompt="Mulai belajar dari mana berdasarkan hasil latihan saya? Urutkan topik yang paling prioritas!">
+                    🎯 Mulai belajar dari mana?
+                  </button>
+                  <button class="ai-quick-btn"
+                    data-prompt="Jelaskan topik yang pemahamannya paling lemah dan berikan rangkuman kuncinya!">
+                    ⚠️ Topik paling lemah
+                  </button>
+                  <button class="ai-quick-btn"
+                    data-prompt="Buatkan rencana belajar konkret 7 hari ke depan dengan estimasi waktu per materi!">
+                    📅 Rencana belajar 7 hari
+                  </button>
+                  <button class="ai-quick-btn"
+                    data-prompt="Berikan tips praktis dan trik mengingat rumus/konsep untuk persiapan ujian materi ini!">
+                    💡 Tips praktis ujian
+                  </button>
+                </div>
+
+                <!-- Chat Messages Stream -->
+                <div id="ai-chat-messages" class="ai-chat-messages"
+                  style="max-height:360px; overflow-y:auto; padding:1rem; background:var(--bg-glass); border:1px solid var(--border-color); border-top:none; border-bottom:none;">
+                  <div class="ai-chat-bubble ai">
+                    <div class="bubble-avatar"><i class="fa-solid fa-robot"></i></div>
+                    <div class="bubble-content">
+                      Halo! 👋 Saya siap mengevaluasi pemahaman akademik Anda. Ambil latihan soal terlebih dahulu untuk
+                      melihat peta kekuatan dan kelemahan topik Anda, atau tanyakan apa pun terkait materi berkas ini!
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Chat Input Bar (Sleek & Compact) -->
+                <div class="ai-chat-input-bar">
+                  <textarea id="ai-chat-input" class="form-control ai-chat-textarea" rows="1"
+                    placeholder="Tanyakan materi, strategi belajar, penjelasan detail..."></textarea>
+                  <button id="btn-ai-send-chat" class="btn btn-primary ai-chat-send-btn" title="Kirim Pesan">
+                    <i class="fa-solid fa-paper-plane"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ==========================================
+         TAB 4: PRODUKTIVITAS & MANAJEMEN WAKTU
+         (To-Do List Tugas & Catatan Digital Dosen)
+         ========================================== -->
+      <div id="tab-tasks" class="tab-pane">
+        <div class="productivity-split-layout">
+
+          <!-- KOLOM KIRI: TO-DO LIST TUGAS (URUT DEADLINE) -->
+          <section class="card tasks-card">
+            <div class="card-header flex-between">
+              <div>
+                <h2 class="card-title"><i class="fa-solid fa-list-check text-danger"></i> To-Do List Tugas Kuliah</h2>
+                <p class="card-subtitle">Diurutkan otomatis berdasarkan deadline terdekat</p>
+              </div>
+              <button id="btn-open-task-modal" class="btn btn-secondary btn-sm">
+                <i class="fa-solid fa-plus"></i> Tugas Baru
+              </button>
+            </div>
+
+            <div class="card-body">
+              <!-- Filter Status Tugas -->
+              <div class="task-filters-bar">
+                <button class="task-filter-btn active" data-task-filter="all">Semua</button>
+                <button class="task-filter-btn" data-task-filter="active">Belum Selesai</button>
+                <button class="task-filter-btn" data-task-filter="completed">Selesai</button>
+              </div>
+
+              <!-- List Item Tugas -->
+              <div id="tasks-list-mount" class="tasks-list">
+                <!-- Render dinamis dari tasks-notes.js -->
+              </div>
+            </div>
+          </section>
+
+          <!-- KOLOM KANAN: CATATAN DIGITAL KULIAH -->
+          <section class="card notes-card">
+            <div class="card-header flex-between">
+              <div>
+                <h2 class="card-title"><i class="fa-solid fa-book-bookmark text-success"></i> Catatan Digital Kuliah
+                </h2>
+                <p class="card-subtitle">Poin-poin penting dosen saat kuliah berlangsung</p>
+              </div>
+              <button id="btn-open-note-modal" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-pen-to-square"></i> Buat Catatan
+              </button>
+            </div>
+
+            <div class="card-body">
+              <!-- Search Catatan -->
+              <div class="notes-search-wrap">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="search-notes-input" class="form-control search-input"
+                  placeholder="Cari materi kuliah, rumus, atau catatan dosen...">
+              </div>
+
+              <!-- List Kartu Catatan -->
+              <div id="notes-list-mount" class="notes-grid">
+                <!-- Render dinamis dari tasks-notes.js -->
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+    </main>
+  </div><!-- end .app-layout -->
+
+  <!-- ==========================================
+       BOTTOM NAVIGATION BAR (MOBILE ONLY)
+       Ramah jempol, ergonomis untuk smartphone/APK
+       ========================================== -->
+  <!-- BOTTOM NAVIGATION BAR — Redesign Modern dengan Center FAB -->
+  <nav class="mobile-bottom-nav" aria-label="Navigasi Bawah Mobile">
+    <div class="bottom-nav-inner">
+      <!-- Item 1 -->
+      <button class="bottom-nav-item active" data-tab="tab-calendar">
+        <div class="bnav-icon-wrap">
+          <i class="fa-solid fa-calendar-days"></i>
+        </div>
+        <span class="bnav-label">Kalender</span>
+      </button>
+
+      <!-- Item 2 -->
+      <button class="bottom-nav-item" data-tab="tab-grades">
+        <div class="bnav-icon-wrap">
+          <i class="fa-solid fa-chart-line"></i>
+        </div>
+        <span class="bnav-label">Nilai</span>
+      </button>
+
+      <!-- Item CENTER: AI Input FAB -->
+      <button class="bottom-nav-item bottom-nav-fab" id="mobile-trigger-ai" data-tab="tab-calendar" data-scroll="ai">
+        <div class="bnav-fab-bubble">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+        </div>
+        <span class="bnav-label">AI Input</span>
+      </button>
+
+      <!-- Item 4 -->
+      <button class="bottom-nav-item" data-tab="tab-files">
+        <div class="bnav-icon-wrap">
+          <i class="fa-solid fa-folder-open"></i>
+        </div>
+        <span class="bnav-label">Berkas</span>
+      </button>
+
+      <!-- Item 5 -->
+      <button class="bottom-nav-item" data-tab="tab-tasks">
+        <div class="bnav-icon-wrap">
+          <i class="fa-solid fa-list-check"></i>
+        </div>
+        <span class="bnav-label">Tugas</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==========================================
+       MODAL: DETAIL JADWAL / KALENDER EVENT
+       ========================================== -->
+  <div id="modal-event-detail" class="modal-backdrop">
+    <div class="modal-dialog modal-card">
+      <div class="modal-header">
+        <div class="modal-badge-type" id="modal-event-type-badge">Kuliah</div>
+        <button class="modal-close-btn" data-close="modal-event-detail">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <h3 id="modal-event-title" class="modal-title">Nama Mata Kuliah</h3>
+
+        <div class="modal-meta-list">
+          <div class="meta-row">
+            <i class="fa-solid fa-calendar text-primary"></i>
+            <div>
+              <span class="meta-label">Tanggal</span>
+              <strong id="modal-event-date">-</strong>
+            </div>
+          </div>
+          <div class="meta-row">
+            <i class="fa-solid fa-clock text-warning"></i>
+            <div>
+              <span class="meta-label">Waktu</span>
+              <strong id="modal-event-time">-</strong>
+            </div>
+          </div>
+          <div class="meta-row">
+            <i class="fa-solid fa-location-dot text-danger"></i>
+            <div>
+              <span class="meta-label">Ruangan / Lokasi</span>
+              <strong id="modal-event-room">-</strong>
+            </div>
+          </div>
+          <div class="meta-row">
+            <i class="fa-solid fa-user-tie text-info"></i>
+            <div>
+              <span class="meta-label">Dosen Pengampu</span>
+              <strong id="modal-event-lecturer">-</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-notes-box">
+          <span class="meta-label">Catatan Tambahan:</span>
+          <p id="modal-event-notes" class="modal-notes-text">-</p>
+        </div>
+      </div>
+      <div class="modal-footer flex-between">
+        <button id="btn-delete-event" class="btn btn-danger btn-sm">
+          <i class="fa-solid fa-trash-can"></i> Hapus Jadwal
+        </button>
+        <button class="btn btn-secondary btn-sm" data-close="modal-event-detail">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: TAMBAH JADWAL MANUAL
+       ========================================== -->
+  <div id="modal-add-event" class="modal-backdrop">
+    <div class="modal-dialog modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-calendar-plus"></i> Tambah Jadwal Manual</h3>
+        <button class="modal-close-btn" data-close="modal-add-event">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="form-add-event-manual">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="event-title" class="form-label">Nama Mata Kuliah / Agenda:</label>
+            <input type="text" id="event-title" class="form-control" placeholder="Contoh: Pemrograman Web Lanjut"
+              required>
+          </div>
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="event-type" class="form-label">Tipe Kegiatan:</label>
+              <select id="event-type" class="form-control">
+                <option value="Kuliah">Kuliah</option>
+                <option value="Ujian">Ujian (UTS/UAS)</option>
+                <option value="Akademik">Kalender Akademik</option>
+                <option value="Tugas">Batas Tugas</option>
+              </select>
+            </div>
+            <div class="form-group flex-1">
+              <label for="event-room" class="form-label">Ruangan:</label>
+              <input type="text" id="event-room" class="form-control" placeholder="Contoh: Lab RPL 3 / R.402" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="event-date" class="form-label">Tanggal:</label>
+              <input type="date" id="event-date" class="form-control" required>
+            </div>
+            <div class="form-group flex-1">
+              <label for="event-time-start" class="form-label">Jam Mulai:</label>
+              <input type="time" id="event-time-start" class="form-control" value="08:00" required>
+            </div>
+            <div class="form-group flex-1">
+              <label for="event-time-end" class="form-label">Jam Selesai:</label>
+              <input type="time" id="event-time-end" class="form-control" value="10:30">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="event-lecturer" class="form-label">Dosen Pengampu:</label>
+            <input type="text" id="event-lecturer" class="form-control" placeholder="Nama Dosen (Opsional)">
+          </div>
+          <div class="form-group">
+            <label for="event-notes" class="form-label">Catatan Tambahan:</label>
+            <textarea id="event-notes" class="form-control" rows="2"
+              placeholder="Materi yang dibahas atau peralatan yang harus dibawa"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="modal-add-event">Batal</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Simpan Jadwal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: TAMBAH TUGAS (TO-DO LIST)
+       ========================================== -->
+  <div id="modal-add-task" class="modal-backdrop">
+    <div class="modal-dialog modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-list-check"></i> Catat Tugas Kuliah Baru</h3>
+        <button class="modal-close-btn" data-close="modal-add-task">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="form-add-task">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="task-title" class="form-label">Judul Tugas / Proyek:</label>
+            <input type="text" id="task-title" class="form-control" placeholder="Contoh: Laporan Praktikum Basis Data"
+              required>
+          </div>
+          <div class="form-group">
+            <label for="task-course" class="form-label">Mata Kuliah:</label>
+            <input type="text" id="task-course" class="form-control" placeholder="Contoh: Basis Data Lanjut" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="task-deadline" class="form-label">Batas Waktu (Deadline):</label>
+              <input type="datetime-local" id="task-deadline" class="form-control" required>
+            </div>
+            <div class="form-group flex-1">
+              <label for="task-priority" class="form-label">Prioritas:</label>
+              <select id="task-priority" class="form-control">
+                <option value="high">Tinggi (Mendesak)</option>
+                <option value="medium" selected>Sedang</option>
+                <option value="low">Rendah</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="task-notes" class="form-label">Catatan Instruksi Tugas:</label>
+            <textarea id="task-notes" class="form-control" rows="2"
+              placeholder="Detail pengumpulan, format file, link Google Classroom, dsb."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="modal-add-task">Batal</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Tambah ke To-Do</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: BUAT CATATAN KULIAH DOSEN
+       ========================================== -->
+  <div id="modal-add-note" class="modal-backdrop">
+    <div class="modal-dialog modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-pen-nib"></i> Catatan Kuliah Baru</h3>
+        <button class="modal-close-btn" data-close="modal-add-note">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="form-add-note">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="note-title" class="form-label">Judul Topik / Materi:</label>
+            <input type="text" id="note-title" class="form-control" placeholder="Contoh: Arsitektur REST API & JWT"
+              required>
+          </div>
+          <div class="form-group">
+            <label for="note-course" class="form-label">Mata Kuliah:</label>
+            <input type="text" id="note-course" class="form-control" placeholder="Contoh: Pemrograman Web Lanjut"
+              required>
+          </div>
+          <div class="form-group">
+            <label for="note-content" class="form-label">Poin-poin Penting dari Dosen:</label>
+            <textarea id="note-content" class="form-control note-editor-textarea" rows="6"
+              placeholder="Tuliskan rumus, tips ujian dari dosen, pertanyaan penting, atau materi yang ditekankan dosen..."
+              required></textarea>
+          </div>
+          <div class="form-group">
+            <label for="note-tags" class="form-label">Tag / Kata Kunci (Pisahkan dengan koma):</label>
+            <input type="text" id="note-tags" class="form-control" placeholder="Contoh: Web, Node.js, Keamanan">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="modal-add-note">Batal</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-bookmark"></i> Simpan Catatan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: PENGATURAN PUSH NOTIFIKASI ONESIGNAL
+       ========================================== -->
+  <div id="modal-notif-settings" class="modal-backdrop">
+    <div class="modal-dialog modal-card" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-bell text-warning"></i> Pengaturan Notifikasi</h3>
+        <button class="modal-close-btn" data-close="modal-notif-settings">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <!-- Status Izin Push Browser -->
+        <div
+          style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:1rem; margin-bottom:1rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+            <span style="font-size:0.85rem; font-weight:600; color:var(--text-main);">Status Izin Browser:</span>
+            <span id="notif-permission-badge" class="badge-mini"
+              style="font-size:0.75rem; padding:0.25rem 0.65rem; border-radius:999px; font-weight:700; background:rgba(245,158,11,0.2); color:#fbbf24;">
+              Mengecek...
+            </span>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button id="btn-request-notif-permission" class="btn btn-primary btn-sm">
+              <i class="fa-solid fa-bell"></i> Aktifkan Izin Notifikasi
+            </button>
+            <button id="btn-send-test-notif" class="btn btn-outline btn-sm">
+              <i class="fa-solid fa-paper-plane"></i> Kirim Notifikasi Tes
+            </button>
+          </div>
+        </div>
+
+        <!-- Panduan jika notifikasi diblokir oleh browser -->
+        <div id="notif-blocked-alert"
+          style="display:none; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); border-radius:var(--radius-md); padding:0.85rem; margin-bottom:1rem;">
+          <div style="display:flex; gap:0.6rem; align-items:flex-start;">
+            <i class="fa-solid fa-triangle-exclamation text-danger" style="margin-top:0.15rem;"></i>
+            <div style="font-size:0.78rem; line-height:1.45; color:var(--text-main);">
+              <strong style="color:#f87171; display:block; margin-bottom:0.2rem;">Izin Notifikasi Diblokir di
+                Browser:</strong>
+              1. Klik ikon <strong>gembok / setelan (kunci)</strong> di samping URL address bar browser.<br>
+              2. Ubah opsi <strong>Notifikasi</strong> menjadi <strong>"Izinkan" (Allow)</strong>.<br>
+              3. Muat ulang halaman (Refresh) untuk mengaktifkan notifikasi push.
+            </div>
+          </div>
+        </div>
+
+        <!-- Aturan Jadwal Pengingat Otomatis -->
+        <div style="margin-bottom:1rem;">
+          <label class="form-label" style="font-size:0.85rem; font-weight:600; margin-bottom:0.5rem;">
+            <i class="fa-solid fa-clock text-primary"></i> Waktu Pengingat Jadwal Kuliah:
+          </label>
+          <div style="display:flex; flex-direction:column; gap:0.6rem; font-size:0.85rem;">
+            <label style="display:flex; align-items:center; gap:0.6rem; cursor:pointer;">
+              <input type="checkbox" id="notif-opt-1day" checked
+                style="accent-color:var(--primary); width:16px; height:16px;">
+              <span><strong>H-1 Hari (24 Jam Sebelum):</strong> Pengingat persiapan materi & berkas</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:0.6rem; cursor:pointer;">
+              <input type="checkbox" id="notif-opt-1hour" checked
+                style="accent-color:var(--primary); width:16px; height:16px;">
+              <span><strong>H-1 Jam Sebelum:</strong> Notifikasi bersiap menuju ruangan</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:0.6rem; cursor:pointer;">
+              <input type="checkbox" id="notif-opt-10min" checked
+                style="accent-color:var(--primary); width:16px; height:16px;">
+              <span><strong>10 Menit Sebelum (Mepet):</strong> Peringatan darurat sebelum kelas dimulai</span>
+            </label>
+          </div>
+        </div>
+
+        <p style="font-size:0.75rem; color:var(--text-muted); line-height:1.4; margin:0;">
+          💡 <em>Notifikasi dikirim langsung ke browser & HP Anda via Service Worker background OneSignal bahkan saat
+            aplikasi ditutup.</em>
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close="modal-notif-settings">Tutup</button>
+        <button id="btn-save-notif-settings" type="button" class="btn btn-primary"><i
+            class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ==========================================
+       JAVASCRIPT MODULES
+       ========================================== -->
+  <script src="/js/onesignal-client.js"></script>
+  <script src="/js/calendar.js"></script>
+  <script src="/js/ai-schedule.js"></script>
+  <script src="/js/grades-calculator.js"></script>
+  <script src="/js/file-manager.js"></script>
+  <script src="/js/tasks-notes.js"></script>
+  <script src="/js/ai-file-assistant.js"></script>
+  <script src="/js/app.js"></script>
+
+  <!-- Sync user info ke sidebar & drawer setelah DOM ready -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const user = window.currentUser;
+      if (!user) return;
+      const name = user.name || user.email || 'Pengguna';
+      const role = user.role === 'admin' ? '👑 Admin' : '🎓 Mahasiswa';
+      // Header
+      const hn = document.getElementById('header-user-name');
+      const hr = document.getElementById('header-user-role');
+      if (hn) hn.textContent = name;
+      if (hr) hr.textContent = role;
+      // Sidebar
+      const sn = document.getElementById('sidebar-user-name');
+      const sr = document.getElementById('sidebar-user-role-badge');
+      if (sn) sn.textContent = name;
+      if (sr) sr.textContent = role;
+      // Drawer
+      const dn = document.getElementById('drawer-user-name');
+      const dr = document.getElementById('drawer-user-role');
+      if (dn) dn.textContent = name;
+      if (dr) dr.textContent = role;
+    });
+  </script>
+
+  <!-- PWA Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then((reg) => console.log('✅ ServiceWorker terdaftar:', reg.scope))
+          .catch((err) => console.log('ServiceWorker registration failed:', err));
+      });
+    }
+  </script>
+</body>
+
+</html>

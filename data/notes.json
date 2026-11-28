@@ -1,0 +1,26 @@
+[
+  {
+    "id": "not-1",
+    "title": "Poin Kunci Normalisasi Database & Indexing",
+    "course": "Basis Data Lanjut",
+    "date": "2026-11-08",
+    "content": "1. 3NF mensyaratkan setiap atribut non-primer bergantung penuh pada primary key (tidak ada ketergantungan transitif).\n2. B-Tree Index sangat optimal untuk query range (BETWEEN, >, <).\n3. Hash Index cocok untuk exact match lookup (=), tapi tidak mendukung range query.\n4. Catatan Dosen: Hindari over-indexing pada tabel dengan operasi INSERT/UPDATE frekuensi tinggi!",
+    "tags": [
+      "Database",
+      "PostgreSQL",
+      "Performance"
+    ]
+  },
+  {
+    "id": "not-2",
+    "title": "Arsitektur Node.js Event Loop & Microtasks",
+    "course": "Pemrograman Web Lanjut",
+    "date": "2026-11-05",
+    "content": "• Call Stack -> Node APIs -> Callback Queue (Macro: setTimeout, I/O) vs Microtask Queue (process.nextTick, Promise).\n• Microtask queue selalu diproses tuntas sebelum beralih ke macrotask fase berikutnya.\n• Tips Dosen: Jangan block event loop dengan komputasi synchronous berat (misal regex kompleks atau crypto synchronous).",
+    "tags": [
+      "Node.js",
+      "Architecture",
+      "WebDev"
+    ]
+  }
+]

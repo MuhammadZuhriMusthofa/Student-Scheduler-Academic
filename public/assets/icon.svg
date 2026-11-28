@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="primaryGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="128" fill="url(#bgGrad)"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4"/>
+  
+  <!-- Graduation Cap & AI Sparkles -->
+  <g transform="translate(106, 126)">
+    <!-- Cap Diamond -->
+    <polygon points="150,20 290,90 150,160 10,90" fill="url(#primaryGrad)"/>
+    <!-- Cap Rim -->
+    <path d="M 60,115 L 60,190 C 60,240 240,240 240,190 L 240,115" fill="none" stroke="#60a5fa" stroke-width="16" stroke-linecap="round"/>
+    <!-- Tassel -->
+    <line x1="285" y1="90" x2="285" y2="200" stroke="#fbbf24" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="285" cy="205" r="14" fill="#fbbf24"/>
+    <polygon points="275,205 295,205 290,260 280,260" fill="#fbbf24"/>
+  </g>
+
+  <!-- Sparkle Star -->
+  <g transform="translate(370, 90)">
+    <path d="M 30,0 L 37,20 L 57,27 L 37,34 L 30,54 L 23,34 L 3,27 L 23,20 Z" fill="#ec4899"/>
+  </g>
+</svg>
+
