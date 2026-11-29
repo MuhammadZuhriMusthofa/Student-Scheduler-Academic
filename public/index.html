@@ -931,6 +931,9 @@
                     <button id="btn-quiz-restart" class="btn btn-outline">
                       <i class="fa-solid fa-rotate-left"></i> Ulangi Latihan
                     </button>
+                    <button id="btn-quiz-generate-new" class="btn btn-secondary">
+                      <i class="fa-solid fa-wand-magic-sparkles"></i> Buat Soal Baru
+                    </button>
                     <button id="btn-quiz-consult-ai" class="btn btn-primary">
                       <i class="fa-solid fa-chart-line"></i> Evaluasi Menyeluruh dengan AI
                     </button>
@@ -1058,8 +1061,12 @@
                     </div>
                     <div id="ai-radar-info-note"
                       style="font-size:0.75rem; color:var(--text-muted); text-align:center; margin-top:0.6rem; font-weight:500;">
-                      <i class="fa-solid fa-circle-info text-primary"></i> Label topik dirancang dinamis dengan skala
-                      penguasaan 0–100%. Arahkan kursor atau sentuh titik untuk melihat detail topik.
+                      <i class="fa-solid fa-circle-info text-primary"></i> <span id="ai-radar-note-text">Label topik dirancang dinamis dengan skala penguasaan 0–100%. Arahkan kursor atau sentuh titik untuk melihat detail topik.</span>
+                    </div>
+
+                    <!-- Legenda HTML Responsif (Daftar Nomor & Nama Topik Lengkap) -->
+                    <div id="ai-topic-radar-legend" class="ai-radar-legend-container" style="display:none; margin-top:0.85rem;">
+                      <!-- Render dinamis via JS -->
                     </div>
                   </div>
 

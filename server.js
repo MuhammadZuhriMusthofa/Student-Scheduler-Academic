@@ -1416,6 +1416,65 @@ app.post('/api/ai/analyze-file', authMiddleware, async (req, res) => {
 // Menjamin kuis selalu terbuat secepat kilat (< 1 detik) dan tidak
 // pernah macet saat server Google Gemini mengalami lonjakan beban (503).
 // ====================================================================
+
+// Helper Fisher-Yates Shuffle untuk mengacak posisi opsi jawaban secara adil & merata
+function shuffleOptionsFisherYates(options, correctAnswer) {
+  if (!Array.isArray(options) || options.length <= 1) return { options, correctAnswer };
+  let correctText = String(correctAnswer || '').trim();
+
+  // Jika correctAnswer berupa huruf 'A', 'B', 'C', 'D' atau 'A. ...'
+  const letterMatch = correctText.match(/^([A-D])(\.|\)|:|\s|$)/i);
+  if (letterMatch) {
+    const letterIdx = letterMatch[1].toUpperCase().charCodeAt(0) - 65;
+    if (letterIdx >= 0 && letterIdx < options.length) {
+      correctText = options[letterIdx];
+    }
+  }
+
+  // Bersihkan prefix huruf dari setiap opsi jika ada (A., B., dll)
+  const cleanPrefix = (str) => String(str || '').replace(/^[A-D][\.\)\:\-]\s*/i, '').trim();
+  const cleanedCorrect = cleanPrefix(correctText);
+
+  // Deteksi opsi yang harus dipin di posisi paling bawah
+  const isPinned = (text) => {
+    const lower = String(text || '').toLowerCase().trim();
+    return (
+      lower.includes('semua jawaban benar') ||
+      lower.includes('semua pilihan benar') ||
+      lower.includes('semua benar') ||
+      lower.includes('tidak ada yang benar') ||
+      lower.includes('tidak ada pilihan yang benar') ||
+      lower.includes('bukan salah satu') ||
+      lower.includes('none of the above') ||
+      lower.includes('all of the above')
+    );
+  };
+
+  const pinned = [];
+  const regular = [];
+
+  options.forEach(opt => {
+    const cleanOpt = cleanPrefix(opt);
+    if (isPinned(cleanOpt)) pinned.push(cleanOpt);
+    else regular.push(cleanOpt);
+  });
+
+  // Fisher-Yates shuffle
+  for (let i = regular.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [regular[i], regular[j]] = [regular[j], regular[i]];
+  }
+
+  const finalOptions = [...regular, ...pinned];
+  let newIdx = finalOptions.findIndex(opt => opt.toLowerCase() === cleanedCorrect.toLowerCase());
+  if (newIdx === -1) {
+    newIdx = finalOptions.findIndex(opt => opt.toLowerCase().includes(cleanedCorrect.toLowerCase()) || cleanedCorrect.toLowerCase().includes(opt.toLowerCase()));
+  }
+  if (newIdx === -1) newIdx = 0;
+
+  return { options: finalOptions, correctAnswer: finalOptions[newIdx] };
+}
+
 function generateSmartContentQuiz(fileText = '', count = 5, difficulty = 'campuran', fileName = '', course = '', targetTopic = '') {
   const textLower = (fileText + ' ' + fileName + ' ' + course).toLowerCase();
   const isESP32Doc = textLower.includes('esp32') || textLower.includes('dht11') || textLower.includes('dht') || textLower.includes('blynk') || textLower.includes('arduino') || textLower.includes('praktikum');
@@ -2046,11 +2105,16 @@ function generateSmartContentQuiz(fileText = '', count = 5, difficulty = 'campur
     }
   }
 
-  // Potong sesuai jumlah count yang diminta (5, 10, 20, 25, 30, 35)
-  return filtered.slice(0, count).map((q, idx) => ({
-    ...q,
-    id: idx + 1
-  }));
+  // Potong sesuai jumlah count yang diminta dan acak posisi opsi jawaban dengan Fisher-Yates
+  return filtered.slice(0, count).map((q, idx) => {
+    const shuffled = shuffleOptionsFisherYates(q.options, q.correctAnswer);
+    return {
+      ...q,
+      id: idx + 1,
+      options: shuffled.options,
+      correctAnswer: shuffled.correctAnswer
+    };
+  });
 }
 
 // POST /api/ai/generate-quiz (Soal Latihan Interaktif Berdasarkan Isi Berkas)
@@ -2093,11 +2157,13 @@ KONTEN MATERI DOKUMEN:
 ${fileText}
 """
 
-ATURAN WAJIB:
+ATURAN WAJIB & PENGACAKAN KUNCI JAWABAN:
 1. Bahasa Indonesia yang baku, sederhana, edukatif, dan mudah dipahami mahasiswa.
 2. Tipe soal multiple_choice dengan 4 opsi jawaban realistis.
-3. Tingkat kesulitan bergradasi: ${difficulty}.
-4. Setiap soal WAJIB memiliki: id (integer 1..${count}), type ("multiple_choice"), difficulty ("mudah"|"sedang"|"sulit"), topic, question, options (4 opsi string), correctAnswer, explanation.
+3. DISTRIBUSI KUNCI JAWABAN (SANGAT PENTING): Sebarkan posisi jawaban benar secara acak dan merata di antara A, B, C, dan D (indeks 0, 1, 2, atau 3). JANGAN biarkan opsi A (indeks 0) mendominasi! Jangan membuat pola urutan yang bisa ditebak.
+4. Nilai field "correctAnswer" HARUS berupa teks lengkap dari opsi yang benar (persis sama dengan salah satu teks di dalam array "options"), BUKAN sekadar huruf.
+5. Tingkat kesulitan bergradasi: ${difficulty}.
+6. Setiap soal WAJIB memiliki: id (integer 1..${count}), type ("multiple_choice"), difficulty ("mudah"|"sedang"|"sulit"), topic, question, options (array 4 string opsi), correctAnswer, explanation.
 
 KEMBALIKAN HANYA JSON ARRAY valid tanpa teks tambahan:
 [
@@ -2106,10 +2172,10 @@ KEMBALIKAN HANYA JSON ARRAY valid tanpa teks tambahan:
     "type": "multiple_choice",
     "difficulty": "mudah",
     "topic": "Nama Topik",
-    "question": "Teks pertanyaan?",
-    "options": ["Opsi 1", "Opsi 2", "Opsi 3", "Opsi 4"],
-    "correctAnswer": "Opsi 1",
-    "explanation": "Penjelasan mengapa Opsi 1 benar dan opsi lainnya salah..."
+    "question": "Teks pertanyaan 1?",
+    "options": ["Pilihan Salah Satu", "Pilihan Jawaban Benar", "Pilihan Salah Dua", "Pilihan Salah Tiga"],
+    "correctAnswer": "Pilihan Jawaban Benar",
+    "explanation": "Penjelasan mengapa Pilihan Jawaban Benar tepat dan pilihan lain salah..."
   }
 ]`;
 
@@ -2140,6 +2206,16 @@ KEMBALIKAN HANYA JSON ARRAY valid tanpa teks tambahan:
         }
         if (parsedQuestions && parsedQuestions.length >= 3) {
           console.log(`✅ [Gemini Quiz Success]: Menghasilkan ${parsedQuestions.length} soal dari Gemini API.`);
+          // Acak posisi opsi jawaban dari Gemini menggunakan algoritma Fisher-Yates
+          parsedQuestions = parsedQuestions.map((q, idx) => {
+            const shuffled = shuffleOptionsFisherYates(q.options, q.correctAnswer);
+            return {
+              ...q,
+              id: idx + 1,
+              options: shuffled.options,
+              correctAnswer: shuffled.correctAnswer
+            };
+          });
         } else {
           parsedQuestions = null;
         }

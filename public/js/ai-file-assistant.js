@@ -162,6 +162,10 @@ window.aiFileAssistant = {
       if (e.target.closest('#btn-quiz-restart')) {
         this.restartQuiz();
       }
+      // Buat Soal Baru
+      if (e.target.closest('#btn-quiz-generate-new')) {
+        this.generateQuiz();
+      }
       // Periksa Jawaban Teks / Esai
       if (e.target.closest('#btn-quiz-submit-text')) {
         this.submitTextAnswer();
@@ -235,6 +239,19 @@ window.aiFileAssistant = {
       observer.observe(document.body, { attributes: true });
     } catch (_) {}
 
+    // Listener orientasi layar dan resize (Mobile < 640px vs Desktop Radar)
+    let resizeTimer = null;
+    const handleViewportChange = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (this.topicChartInstance && this.allTopics && this.allTopics.length >= 3 && this.currentViewMode === 'radar') {
+          this.renderTopicRadarChart(this.allTopics);
+        }
+      }, 180);
+    };
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('orientationchange', () => setTimeout(handleViewportChange, 220));
+
     // Enter untuk kirim chat
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'ai-chat-input') {
@@ -302,7 +319,8 @@ window.aiFileAssistant = {
         throw new Error('AI tidak dapat menemukan materi yang cukup untuk membuat soal latihan.');
       }
 
-      this.questions = data.questions;
+      // Acak posisi opsi jawaban menggunakan algoritma Fisher-Yates dan catat distribusinya di console
+      this.questions = this.shuffleAllQuestions(data.questions);
       this.currentIndex = 0;
       this.score = 0;
       this.userAnswers = [];
@@ -339,6 +357,108 @@ window.aiFileAssistant = {
         btnGen.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Buat Soal Latihan';
       }
     }
+  },
+
+  // Helper Fisher-Yates Shuffle untuk mengacak posisi opsi pilihan ganda
+  shuffleQuestionOptions(q) {
+    if (!q || q.type !== 'multiple_choice' || !Array.isArray(q.options) || q.options.length <= 1) {
+      return q;
+    }
+
+    const originalOptions = [...q.options];
+
+    // Temukan teks kunci jawaban yang benar sebelum diacak
+    let correctText = '';
+    const rawAns = q.correctAnswer;
+    const letterMatch = String(rawAns || '').trim().match(/^([A-D])(\.|\)|:|\s|$)/i);
+
+    if (letterMatch) {
+      const letterIdx = letterMatch[1].toUpperCase().charCodeAt(0) - 65;
+      if (letterIdx >= 0 && letterIdx < originalOptions.length) {
+        correctText = originalOptions[letterIdx];
+      }
+    } else if (typeof rawAns === 'number' && rawAns >= 0 && rawAns < originalOptions.length) {
+      correctText = originalOptions[rawAns];
+    } else {
+      correctText = String(rawAns || '').trim();
+    }
+
+    // Bersihkan prefix huruf "A. ", "B. ", dll dari setiap opsi jika ada
+    const cleanPrefix = (str) => String(str || '').replace(/^[A-D][\.\)\:\-]\s*/i, '').trim();
+    const cleanedCorrect = cleanPrefix(correctText);
+
+    // Deteksi opsi yang harus dipin di posisi paling bawah
+    const isPinnedOption = (text) => {
+      const lower = String(text || '').toLowerCase().trim();
+      return (
+        lower.includes('semua jawaban benar') ||
+        lower.includes('semua pilihan benar') ||
+        lower.includes('semua benar') ||
+        lower.includes('tidak ada yang benar') ||
+        lower.includes('tidak ada pilihan yang benar') ||
+        lower.includes('bukan salah satu') ||
+        lower.includes('none of the above') ||
+        lower.includes('all of the above')
+      );
+    };
+
+    const regular = [];
+    const pinned = [];
+
+    originalOptions.forEach(opt => {
+      const cleanedOpt = cleanPrefix(opt);
+      if (isPinnedOption(cleanedOpt)) {
+        pinned.push(cleanedOpt);
+      } else {
+        regular.push(cleanedOpt);
+      }
+    });
+
+    // Algoritma Fisher-Yates Shuffle murni (bukan Math.random() - 0.5)
+    for (let i = regular.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const temp = regular[i];
+      regular[i] = regular[j];
+      regular[j] = temp;
+    }
+
+    const finalOptions = [...regular, ...pinned];
+
+    // Tentukan posisi index dan huruf baru (A, B, C, D) untuk jawaban yang benar
+    let newIdx = finalOptions.findIndex(opt => opt.toLowerCase() === cleanedCorrect.toLowerCase());
+    if (newIdx === -1) {
+      newIdx = finalOptions.findIndex(opt => opt.toLowerCase().includes(cleanedCorrect.toLowerCase()) || cleanedCorrect.toLowerCase().includes(opt.toLowerCase()));
+    }
+    if (newIdx === -1) newIdx = 0;
+
+    const newLetter = String.fromCharCode(65 + newIdx);
+    q.options = finalOptions;
+    q.correctAnswer = finalOptions[newIdx];
+    q.correctAnswerLetter = newLetter;
+    return q;
+  },
+
+  shuffleAllQuestions(questions) {
+    if (!Array.isArray(questions)) return [];
+    const shuffled = questions.map(q => this.shuffleQuestionOptions(q));
+    this.logAnswerDistribution(shuffled);
+    return shuffled;
+  },
+
+  logAnswerDistribution(questions) {
+    const dist = { A: 0, B: 0, C: 0, D: 0, Lainnya: 0 };
+    (questions || []).forEach(q => {
+      if (q.type === 'multiple_choice' && Array.isArray(q.options)) {
+        const idx = q.options.findIndex(opt => this.isAnswerCorrect(opt, q.correctAnswer));
+        if (idx >= 0 && idx < 4) {
+          const letter = String.fromCharCode(65 + idx);
+          dist[letter] = (dist[letter] || 0) + 1;
+        } else {
+          dist['Lainnya'] = (dist['Lainnya'] || 0) + 1;
+        }
+      }
+    });
+    console.log('📊 [Distribusi Kunci Jawaban]:', dist);
   },
 
   renderCurrentQuestion() {
@@ -535,7 +655,9 @@ window.aiFileAssistant = {
         icon.style.color = '#f87171';
       }
       if (title) {
-        title.textContent = `❌ Jawaban Kurang Tepat (Kunci: ${correctAnswer})`;
+        const q = this.questions[this.currentIndex];
+        const letter = q?.correctAnswerLetter ? `[${q.correctAnswerLetter}] ` : '';
+        title.textContent = `❌ Jawaban Kurang Tepat (Kunci: ${letter}${correctAnswer})`;
         title.style.color = '#f87171';
       }
     }
@@ -639,6 +761,9 @@ window.aiFileAssistant = {
     this.score = 0;
     this.userAnswers = [];
     Object.keys(this.topicStats).forEach(t => this.topicStats[t].correct = 0);
+
+    // Acak ulang urutan opsi saat kuis diulang agar tidak monoton
+    this.questions = this.shuffleAllQuestions(this.questions);
 
     const summaryBox = document.getElementById('ai-quiz-summary');
     const playerBox = document.getElementById('ai-quiz-player');
@@ -921,6 +1046,7 @@ window.aiFileAssistant = {
     const fallbackBox = document.getElementById('ai-topic-radar-fallback');
     const canvasWrap = document.getElementById('ai-topic-radar-canvas-wrap');
     const noteEl = document.getElementById('ai-radar-info-note');
+    const legendContainer = document.getElementById('ai-topic-radar-legend');
 
     // Persyaratan Masalah 1: Jika topik kurang dari 3, tampilkan fallback yang tetap rapi
     if (validTopics.length < 3) {
@@ -954,18 +1080,40 @@ window.aiFileAssistant = {
       }
       if (canvasWrap) canvasWrap.style.display = 'none';
       if (noteEl) noteEl.style.display = 'none';
+      if (legendContainer) legendContainer.style.display = 'none';
       return;
     }
 
-    // Jika >= 3 topik, tampilkan canvas radar
+    // Jika >= 3 topik, tampilkan canvas radar dan legenda
     if (fallbackBox) fallbackBox.style.display = 'none';
     if (canvasWrap) canvasWrap.style.display = 'flex';
     if (noteEl) noteEl.style.display = 'block';
 
     const tokens = this.getRadarThemeTokens();
+    const isMobile = window.innerWidth < 640;
 
-    const labels = validTopics.map(t => this.formatRadarLabel(t.topic || t.name));
-    const values = validTopics.map(t => Number.isFinite(t.percentage) ? t.percentage : 0);
+    // Batasi radar maksimal 8 topik jika jumlah topik > 8 (prioritaskan topik terlemah/terpenting)
+    let radarTopics = validTopics;
+    let extraTopics = [];
+
+    if (validTopics.length > 8) {
+      const sortedByWeakest = [...validTopics].sort((a, b) => {
+        const pctA = Number.isFinite(a.percentage) ? a.percentage : 0;
+        const pctB = Number.isFinite(b.percentage) ? b.percentage : 0;
+        return pctA - pctB;
+      });
+      radarTopics = sortedByWeakest.slice(0, 8);
+      extraTopics = sortedByWeakest.slice(8);
+    }
+
+    // Label sumbu radar:
+    // Pada mobile (< 640px): gunakan nomor singkat ("1", "2", "3", ...) agar tidak saling menimpa
+    // Pada desktop (>= 640px): gunakan nama topik yang dipotong rapi (max ~18 char)
+    const labels = isMobile
+      ? radarTopics.map((_, idx) => String(idx + 1))
+      : radarTopics.map(t => this.formatRadarLabel(t.topic || t.name));
+
+    const values = radarTopics.map(t => Number.isFinite(t.percentage) ? t.percentage : 0);
 
     const ctx = canvas.getContext('2d');
     this.topicChartInstance = new Chart(ctx, {
@@ -978,26 +1126,31 @@ window.aiFileAssistant = {
           tension: 0.15, // Sudut poligon halus dan rounded
           backgroundColor: tokens.areaFill,
           borderColor: tokens.areaBorder,
-          borderWidth: 2.5,
+          borderWidth: 2.2,
           pointBackgroundColor: tokens.pointBg,
           pointBorderColor: tokens.pointBorder,
-          pointBorderWidth: 2,
+          pointBorderWidth: 1.8,
           pointHoverBackgroundColor: '#ffffff',
           pointHoverBorderColor: tokens.pointHoverBorder,
-          pointHoverBorderWidth: 2.5,
-          pointRadius: 5.5,
-          pointHoverRadius: 8
+          pointHoverBorderWidth: 2.2,
+          pointRadius: isMobile ? 3.5 : 5,
+          pointHoverRadius: isMobile ? 6 : 8
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         animation: {
-          duration: 650,
+          duration: 550,
           easing: 'easeOutQuart'
         },
         layout: {
-          padding: {
+          padding: isMobile ? {
+            top: 10,
+            right: 14,
+            bottom: 10,
+            left: 14
+          } : {
             top: 18,
             right: 28,
             bottom: 18,
@@ -1014,32 +1167,32 @@ window.aiFileAssistant = {
               display: true,
               color: tokens.tickColor,
               backdropColor: tokens.tickBackdrop,
-              backdropPadding: 3,
-              borderRadius: 4,
+              backdropPadding: 2,
+              borderRadius: 3,
               z: 3,
               showLabelBackdrop: true,
-              font: { size: 10, weight: '700' },
+              font: { size: 9, weight: '700' },
               callback: (value) => value + '%'
             },
             grid: {
               circular: false, // Poligon konsentris
               color: tokens.gridColor,
-              lineWidth: 1.2
+              lineWidth: 0.9
             },
             angleLines: {
               display: true,
               color: tokens.angleLinesColor,
-              lineWidth: 1.2
+              lineWidth: 0.9
             },
             pointLabels: {
               display: true,
               color: tokens.labelColor,
               font: {
-                size: 11,
-                weight: '700',
+                size: isMobile ? 12 : 11,
+                weight: isMobile ? '800' : '700',
                 family: "'Outfit', 'Inter', -apple-system, sans-serif"
               },
-              padding: 12
+              padding: isMobile ? 6 : 12
             }
           }
         },
@@ -1056,7 +1209,9 @@ window.aiFileAssistant = {
             callbacks: {
               title: (items) => {
                 const idx = items[0]?.dataIndex;
-                return validTopics[idx]?.topic || validTopics[idx]?.name || (Array.isArray(labels[idx]) ? labels[idx].join(' ') : labels[idx]);
+                const t = radarTopics[idx];
+                const topicName = t?.topic || t?.name || 'Topik ' + (idx + 1);
+                return isMobile ? `[#${idx + 1}] ${topicName}` : topicName;
               },
               label: (item) => {
                 const val = item.raw;
@@ -1068,6 +1223,75 @@ window.aiFileAssistant = {
         }
       }
     });
+
+    // Update Catatan Informasi di Bawah Radar
+    const noteTextEl = document.getElementById('ai-radar-note-text');
+    if (noteTextEl) {
+      if (validTopics.length > 8) {
+        noteTextEl.innerHTML = `Menampilkan <strong>8 topik prioritas penguatan</strong> pada radar (skor terendah). Lihat legenda di bawah untuk seluruh <strong>${validTopics.length} topik</strong>.`;
+      } else if (isMobile) {
+        noteTextEl.innerHTML = `Angka <strong>1–${radarTopics.length}</strong> pada sudut radar mewakili nomor topik pada legenda di bawah. Sentuh titik radar untuk detail.`;
+      } else {
+        noteTextEl.textContent = 'Label topik dirancang dinamis dengan skala penguasaan 0–100%. Arahkan kursor atau sentuh titik radar untuk detail.';
+      }
+    }
+
+    // Render Legenda HTML Responsif (Daftar Nomor & Nama Topik Lengkap)
+    if (legendContainer) {
+      legendContainer.style.display = 'block';
+
+      // Gabungkan topik yang di-plot pada radar (1..8) dan topik ekstra (9..N)
+      const allLegendItems = [
+        ...radarTopics.map((t, idx) => ({ ...t, radarNum: idx + 1, isPlotted: true })),
+        ...extraTopics.map((t, idx) => ({ ...t, radarNum: radarTopics.length + idx + 1, isPlotted: false }))
+      ];
+
+      legendContainer.innerHTML = `
+        <div class="ai-radar-legend-header">
+          <span class="ai-radar-legend-title">
+            <i class="fa-solid fa-list-check text-primary"></i> Detail Penguasaan per Topik
+          </span>
+          <span class="ai-radar-legend-badge-info">${allLegendItems.length} Topik Total</span>
+        </div>
+        <div class="ai-radar-legend-list">
+          ${allLegendItems.map(item => {
+            const name = item.topic || item.name || 'Umum';
+            const pct = Number.isFinite(item.percentage) ? item.percentage : 0;
+            const statusClass = pct >= 70 ? 'kuat' : pct >= 50 ? 'cukup' : 'lemah';
+            const statusIcon = pct >= 70 ? 'fa-circle-check' : pct >= 50 ? 'fa-bolt' : 'fa-fire';
+            const statusText = pct >= 70 ? 'Kuat' : pct >= 50 ? 'Cukup' : 'Perlu Penguatan';
+            const numClass = item.isPlotted ? 'ai-radar-legend-num' : 'ai-radar-legend-num radar-extra';
+            const numTitle = item.isPlotted ? `Plot radar nomor #${item.radarNum}` : `Topik nomor #${item.radarNum}`;
+
+            return `
+              <div class="ai-radar-legend-row" title="${this.escapeHtml(name)}">
+                <div class="ai-radar-legend-left">
+                  <span class="${numClass}" title="${numTitle}">${item.radarNum}</span>
+                  <span class="ai-radar-legend-name">${this.escapeHtml(name)}</span>
+                </div>
+                <div class="ai-radar-legend-right">
+                  <span class="ai-radar-legend-pct ${statusClass}" title="${statusText}">
+                    <i class="fa-solid ${statusIcon}"></i> ${pct}%
+                  </span>
+                  <button class="ai-radar-legend-btn" data-topic="${this.escapeHtml(name)}" title="Latih topik ini">
+                    <i class="fa-solid fa-play"></i> Latih
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      // Bind tombol Latih pada setiap baris legenda
+      legendContainer.querySelectorAll('.ai-radar-legend-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const topic = btn.getAttribute('data-topic');
+          if (topic) this.startTopicQuiz(topic);
+        });
+      });
+    }
   },
 
   startTopicQuiz(topicName) {

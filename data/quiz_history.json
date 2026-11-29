@@ -1129,5 +1129,86 @@
     ],
     "timestamp": "2026-11-27T16:34:00.025Z",
     "userId": "usr-1794654111080"
+  },
+  {
+    "id": "quiz-1795882486789",
+    "fileId": "fil-1794822363092",
+    "fileName": "Laporan_Praktikum_ESP32_DHT11_Blynk KELOMPOK 3.docx",
+    "course": "praktikum",
+    "score": 100,
+    "totalQuestions": 5,
+    "correctCount": 5,
+    "wrongCount": 0,
+    "topicStats": {
+      "Fungsi & Arsitektur ESP32": {
+        "correct": 1,
+        "total": 1
+      },
+      "Konsep Virtual Pin Blynk": {
+        "correct": 1,
+        "total": 1
+      },
+      "Komponen Resistor Pull-up": {
+        "correct": 1,
+        "total": 1
+      },
+      "Struktur Program & BlynkTimer": {
+        "correct": 1,
+        "total": 1
+      },
+      "Protokol Komunikasi 1-Wire DHT11": {
+        "correct": 1,
+        "total": 1
+      }
+    },
+    "answers": [
+      {
+        "questionId": 1,
+        "question": "Mengapa modul mikrokontroler ESP32 dipilih sebagai pengendali utama dalam sistem monitoring IoT pada praktikum ini?",
+        "topic": "Fungsi & Arsitektur ESP32",
+        "userAnswer": "Memiliki modul WiFi (2.4 GHz) dan Bluetooth internal serta prosesor dual-core yang bertenaga",
+        "correctAnswer": "Memiliki modul WiFi (2.4 GHz) dan Bluetooth internal serta prosesor dual-core yang bertenaga",
+        "isCorrect": true,
+        "explanation": "ESP32 adalah mikrokontroler System-on-Chip (SoC) dengan prosesor 32-bit dual-core Xtensa LX6 serta konektivitas WiFi dan Bluetooth BLE terintegrasi, menjadikannya pilihan ideal untuk node IoT berdaya rendah."
+      },
+      {
+        "questionId": 2,
+        "question": "Apakah yang dimaksud dengan 'Virtual Pin' (seperti V0, V1, V2) dalam arsitektur aplikasi Blynk?",
+        "topic": "Konsep Virtual Pin Blynk",
+        "userAnswer": "Saluran pertukaran data secara logika/software antara sketch program ESP32 dan antarmuka widget aplikasi",
+        "correctAnswer": "Saluran pertukaran data secara logika/software antara sketch program ESP32 dan antarmuka widget aplikasi",
+        "isCorrect": true,
+        "explanation": "Virtual Pin adalah abstraksi kanal data perangkat lunak di Blynk. Berbeda dengan Digital/Analog Pin fisik, Virtual Pin dapat mentransfer berbagai jenis data (angka float, string, integer, array) ke widget tanpa terikat keterbatasan pin fisik."
+      },
+      {
+        "questionId": 3,
+        "question": "Mengapa pada jalur pin Data sensor DHT11 disarankan menambahkan resistor pull-up (sekitar 4.7kΩ - 10kΩ) ke VCC?",
+        "topic": "Komponen Resistor Pull-up",
+        "userAnswer": "Untuk menjaga level logika HIGH default pada bus data saat keadaan diam (idle) dan mencegah noise floating",
+        "correctAnswer": "Untuk menjaga level logika HIGH default pada bus data saat keadaan diam (idle) dan mencegah noise floating",
+        "isCorrect": true,
+        "explanation": "Protokol single-bus DHT11 bertipe open-drain. Resistor pull-up memastikan jalur data tetap berada pada tegangan logika HIGH stabil saat idle, sehingga transisi sinyal start low dari mikrokontroler dapat terdeteksi tanpa gangguan (floating state)."
+      },
+      {
+        "questionId": 4,
+        "question": "Mengapa penggunaan delay() berdurasi lama di dalam void loop() sangat dihindari dalam pemrograman Blynk?",
+        "topic": "Struktur Program & BlynkTimer",
+        "userAnswer": "Karena delay() memblokir CPU sehingga pemanggilan Blynk.run() terhenti dan menyebabkan perangkat disconnect dari server",
+        "correctAnswer": "Karena delay() memblokir CPU sehingga pemanggilan Blynk.run() terhenti dan menyebabkan perangkat disconnect dari server",
+        "isCorrect": true,
+        "explanation": "Fungsi delay() bersifat blocking. Jika ESP32 tertahan delay, loop tidak dapat menjalankan Blynk.run(), mengakibatkan heartbeat timer kadaluarsa sehingga server Blynk menganggap ESP32 terputus (device offline)."
+      },
+      {
+        "questionId": 5,
+        "question": "Bagaimanakah urutan pengiriman sinyal handshake awal mikrokontroler untuk meminta data dari sensor DHT11?",
+        "topic": "Protokol Komunikasi 1-Wire DHT11",
+        "userAnswer": "ESP32 menarik jalur data ke LOW selama minimal 18ms, lalu menarik ke HIGH selama 20-40µs sebelum menunggu respons sensor",
+        "correctAnswer": "ESP32 menarik jalur data ke LOW selama minimal 18ms, lalu menarik ke HIGH selama 20-40µs sebelum menunggu respons sensor",
+        "isCorrect": true,
+        "explanation": "Berdasarkan datasheet DHT11, ESP32 mengirim sinyal start dengan menarik bus LOW minimal 18 milidetik, lalu HIGH 20-40 mikrodetik. Setelah itu DHT11 merespons dengan LOW 80µs dan HIGH 80µs sebelum mentransmisikan 40 bit data."
+      }
+    ],
+    "timestamp": "2026-11-28T16:14:46.789Z",
+    "userId": "usr-1794654111080"
   }
 ]
