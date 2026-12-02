@@ -33,6 +33,8 @@ const genAI = GEMINI_API_KEY ? new GoogleGenAI({ apiKey: GEMINI_API_KEY }) : nul
 const ONESIGNAL_APP_ID = process.env.ONESIGNAL_APP_ID || '';
 const ONESIGNAL_REST_KEY = process.env.ONESIGNAL_REST_KEY || '';
 const JWT_SECRET = process.env.JWT_SECRET || 'acadix-secret-key-2026-very-long';
+const APPS_SCRIPT_URL = (process.env.APPS_SCRIPT_URL || '').trim();
+const MAX_QUIZ_HISTORY_PER_USER = 35;
 
 // Middleware
 app.use(cors());
@@ -65,8 +67,8 @@ const upload = multer({
   limits: { fileSize: 50 * 1024 * 1024 } // Max 50MB
 });
 
-// Helper untuk membaca & menulis file JSON database lokal
-const readJSON = (filename, defaultVal = []) => {
+// Helper untuk membaca & menulis file JSON database lokal (Fallback)
+const readJSONLocal = (filename, defaultVal = []) => {
   const filePath = path.join(DATA_DIR, filename);
   if (!fs.existsSync(filePath)) {
     fs.writeFileSync(filePath, JSON.stringify(defaultVal, null, 2), 'utf-8');
@@ -81,10 +83,72 @@ const readJSON = (filename, defaultVal = []) => {
   }
 };
 
-const writeJSON = (filename, data) => {
+const writeJSONLocal = (filename, data) => {
   const filePath = path.join(DATA_DIR, filename);
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
 };
+
+// Helper Storage Utama: Google Apps Script (jika APPS_SCRIPT_URL diisi) atau JSON Lokal
+const readJSON = async (filename, defaultVal = []) => {
+  if (APPS_SCRIPT_URL) {
+    try {
+      const url = `${APPS_SCRIPT_URL}?action=read&collection=${encodeURIComponent(filename)}`;
+      const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+      if (res.ok) {
+        const json = await res.json();
+        if (json && json.success) {
+          return json.data !== null && json.data !== undefined ? json.data : defaultVal;
+        }
+      }
+      console.warn(`⚠️ [Apps Script Read Fallback] Gagal membaca ${filename} dari Sheets, menggunakan fallback lokal.`);
+    } catch (err) {
+      console.warn(`⚠️ [Apps Script Read Error] ${filename}:`, err.message);
+    }
+  }
+  return readJSONLocal(filename, defaultVal);
+};
+
+const writeJSON = async (filename, data) => {
+  if (APPS_SCRIPT_URL) {
+    try {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'write', collection: filename, data })
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json && json.success) {
+          return true;
+        }
+      }
+      console.warn(`⚠️ [Apps Script Write Fallback] Gagal menulis ${filename} ke Sheets, menyimpan ke lokal.`);
+    } catch (err) {
+      console.warn(`⚠️ [Apps Script Write Error] ${filename}:`, err.message);
+    }
+  }
+  writeJSONLocal(filename, data);
+  return true;
+};
+
+// Helper: Batasi maksimal 35 riwayat kuis terbaru per user
+function enforceQuizHistoryLimit(historyList = []) {
+  if (!Array.isArray(historyList)) return [];
+  const byUser = new Map();
+  historyList.forEach(item => {
+    const uid = item.userId || '__anon__';
+    if (!byUser.has(uid)) byUser.set(uid, []);
+    byUser.get(uid).push(item);
+  });
+  let trimmed = [];
+  for (const [, items] of byUser.entries()) {
+    items.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+    trimmed = trimmed.concat(items.slice(0, MAX_QUIZ_HISTORY_PER_USER));
+  }
+  trimmed.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+  return trimmed;
+}
 
 // ====================================================================
 // TIMEZONE & TEXT EXTRACTION & SYNC HELPERS
@@ -159,19 +223,19 @@ async function callGeminiWithRetry(fn, maxRetries = 2, delayMs = 1200) {
 }
 
 // Helper Sinkronisasi 2-Arah: Kalender (Tipe: Tugas) -> To-Do List
-function syncCalendarEventToTask(event, action = 'create', fallbackUserId = null) {
+async function syncCalendarEventToTask(event, action = 'create', fallbackUserId = null) {
   if (!event || (event.type !== 'Tugas' && event.category !== 'task')) {
     return;
   }
 
-  const tasks = readJSON('tasks.json', []);
+  const tasks = await readJSON('tasks.json', []);
   const eventId = String(event.id);
   const existingIndex = tasks.findIndex(t => t.calendarEventId === eventId || t.id === 'tsk-cal-' + eventId);
 
   if (action === 'delete') {
     if (existingIndex !== -1) {
       const removed = tasks.splice(existingIndex, 1);
-      writeJSON('tasks.json', tasks);
+      await writeJSON('tasks.json', tasks);
       console.log(`🔄 [Sync Kalender -> To-Do]: Tugas "${removed[0]?.title}" dihapus karena event kalender dihapus.`);
     }
     return;
@@ -207,7 +271,7 @@ function syncCalendarEventToTask(event, action = 'create', fallbackUserId = null
     console.log(`🔄 [Sync Kalender -> To-Do]: Tugas "${event.title}" otomatis dicatat di To-Do List.`);
   }
 
-  writeJSON('tasks.json', tasks);
+  await writeJSON('tasks.json', tasks);
 }
 
 // ====================================================================
@@ -232,13 +296,13 @@ const adminMiddleware = (req, res, next) => {
 // ====================================================================
 // INISIALISASI DATA DUMMY AWAL (Jika database masih kosong)
 // ====================================================================
-const initDefaultData = () => {
+const initDefaultData = async () => {
   const today = new Date();
   const year = today.getFullYear();
   const month = String(today.getMonth() + 1).padStart(2, '0');
 
   // 1. Initial Events (Kalender Akademik & Jadwal Kuliah)
-  const existingEvents = readJSON('events.json', []);
+  const existingEvents = await readJSON('events.json', []);
   if (existingEvents.length === 0) {
     const defaultEvents = [
       {
@@ -319,11 +383,11 @@ const initDefaultData = () => {
         color: '#10b981' // Green   
       }
     ];
-    writeJSON('events.json', defaultEvents);
+    await writeJSON('events.json', defaultEvents);
   }
 
   // 2. Initial Tasks (To-Do List)
-  const existingTasks = readJSON('tasks.json', []);
+  const existingTasks = await readJSON('tasks.json', []);
   if (existingTasks.length === 0) {
     const defaultTasks = [
       {
@@ -354,11 +418,11 @@ const initDefaultData = () => {
         notes: 'Resume 3 paper IEEE tentang Attention Mechanism.'
       }
     ];
-    writeJSON('tasks.json', defaultTasks);
+    await writeJSON('tasks.json', defaultTasks);
   }
 
   // 3. Initial Notes (Catatan Digital Kuliah)
-  const existingNotes = readJSON('notes.json', []);
+  const existingNotes = await readJSON('notes.json', []);
   if (existingNotes.length === 0) {
     const defaultNotes = [
       {
@@ -378,11 +442,11 @@ const initDefaultData = () => {
         tags: ['Node.js', 'Architecture', 'WebDev']
       }
     ];
-    writeJSON('notes.json', defaultNotes);
+    await writeJSON('notes.json', defaultNotes);
   }
 
   // 4. Initial Grade & Academic Progress Data
-  const existingGrades = readJSON('grades.json', null);
+  const existingGrades = await readJSON('grades.json', null);
   if (!existingGrades || !existingGrades.courses) {
     const defaultGrades = {
       targetSks: 144,
@@ -399,11 +463,11 @@ const initDefaultData = () => {
         { id: 'c-7', code: 'IF3207', name: 'Kewirausahaan Teknologi (Technopreneurship)', sks: 2, grade: 'A', score: 4.0 }
       ]
     };
-    writeJSON('grades.json', defaultGrades);
+    await writeJSON('grades.json', defaultGrades);
   }
 
   // 5. Initial Files
-  const existingFiles = readJSON('files.json', []);
+  const existingFiles = await readJSON('files.json', []);
   if (existingFiles.length === 0) {
     const defaultFiles = [
       {
@@ -434,14 +498,14 @@ const initDefaultData = () => {
         url: '#'
       }
     ];
-    writeJSON('files.json', defaultFiles);
+    await writeJSON('files.json', defaultFiles);
   }
 
   // 6. Initial Users
-  readJSON('users.json', []);
+  await readJSON('users.json', []);
 };
 
-initDefaultData();
+initDefaultData().catch(console.error);
 
 // ====================================================================
 // FUNGSI ONESIGNAL PUSH NOTIFICATION (HTTP POST REST API)
@@ -503,10 +567,10 @@ async function sendOneSignalNotification(heading, message, additionalData = {}) 
 // ====================================================================
 async function checkAndSendEventReminders() {
   try {
-    const events = readJSON('events.json', []);
+    const events = await readJSON('events.json', []);
     if (!Array.isArray(events) || events.length === 0) return;
 
-    const notifSettings = readJSON('notif_settings.json', {
+    const notifSettings = await readJSON('notif_settings.json', {
       remind1Day: true,
       remind1Hour: true,
       remind10Min: true
@@ -579,7 +643,7 @@ async function checkAndSendEventReminders() {
     }
 
     if (hasUpdates) {
-      writeJSON('events.json', events);
+      await writeJSON('events.json', events);
     }
   } catch (err) {
     console.error('❌ [Error checkAndSendEventReminders]:', err.message);
@@ -803,7 +867,7 @@ app.post('/api/chat', async (req, res) => {
 // ====================================================================
 
 // 1. Endpoint Konfigurasi Client (Aman)
-app.get('/api/config/client', (req, res) => {
+app.get('/api/config/client', async (req, res) => {
   res.json({
     onesignalAppId: ONESIGNAL_APP_ID || null,
     hasGeminiKey: Boolean(GEMINI_API_KEY),
@@ -830,7 +894,7 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Password minimal 6 karakter.' });
     }
 
-    const users = readJSON('users.json', []);
+    const users = await readJSON('users.json', []);
     const existing = users.find(u => u.email.toLowerCase() === email.toLowerCase());
     if (existing) {
       return res.status(409).json({ success: false, message: 'Email sudah terdaftar. Silakan login.' });
@@ -850,7 +914,7 @@ app.post('/api/auth/register', async (req, res) => {
     };
 
     users.push(newUser);
-    writeJSON('users.json', users);
+    await writeJSON('users.json', users);
 
     const token = jwt.sign(
       { id: newUser.id, email: newUser.email, name: newUser.name, role: newUser.role },
@@ -878,7 +942,7 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Email dan password wajib diisi.' });
     }
 
-    const users = readJSON('users.json', []);
+    const users = await readJSON('users.json', []);
     const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
     if (!user) {
       return res.status(401).json({ success: false, message: 'Email atau password salah.' });
@@ -908,8 +972,8 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 // GET /api/auth/me
-app.get('/api/auth/me', authMiddleware, (req, res) => {
-  const users = readJSON('users.json', []);
+app.get('/api/auth/me', authMiddleware, async (req, res) => {
+  const users = await readJSON('users.json', []);
   const user = users.find(u => u.id === req.user.id);
   if (!user) return res.status(404).json({ success: false, message: 'User tidak ditemukan.' });
 
@@ -918,12 +982,12 @@ app.get('/api/auth/me', authMiddleware, (req, res) => {
 });
 
 // POST /api/auth/forgot-password
-app.post('/api/auth/forgot-password', (req, res) => {
+app.post('/api/chat', async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) return res.status(400).json({ success: false, message: 'Email wajib diisi.' });
 
-    const users = readJSON('users.json', []);
+    const users = await readJSON('users.json', []);
     const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
     if (!user) {
       // Jangan beritahu apakah email terdaftar atau tidak (security best practice)
@@ -935,7 +999,7 @@ app.post('/api/auth/forgot-password', (req, res) => {
 
     user.resetToken = resetToken;
     user.resetExpires = resetExpires;
-    writeJSON('users.json', users);
+    await writeJSON('users.json', users);
 
     return res.json({
       success: true,
@@ -958,7 +1022,7 @@ app.post('/api/auth/reset-password', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Password baru minimal 6 karakter.' });
     }
 
-    const users = readJSON('users.json', []);
+    const users = await readJSON('users.json', []);
     const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
     if (!user || user.resetToken !== resetToken) {
       return res.status(400).json({ success: false, message: 'Token reset tidak valid.' });
@@ -970,7 +1034,7 @@ app.post('/api/auth/reset-password', async (req, res) => {
     user.passwordHash = await bcrypt.hash(newPassword, 10);
     delete user.resetToken;
     delete user.resetExpires;
-    writeJSON('users.json', users);
+    await writeJSON('users.json', users);
 
     return res.json({ success: true, message: 'Password berhasil direset. Silakan login dengan password baru.' });
   } catch (err) {
@@ -983,20 +1047,20 @@ app.post('/api/auth/reset-password', async (req, res) => {
 // ====================================================================
 
 // GET /api/admin/users
-app.get('/api/admin/users', authMiddleware, adminMiddleware, (req, res) => {
-  const users = readJSON('users.json', []);
+app.get('/api/admin/users', authMiddleware, adminMiddleware, async (req, res) => {
+  const users = await readJSON('users.json', []);
   const safeUsers = users.map(({ passwordHash, resetToken, resetExpires, ...u }) => u);
   res.json({ success: true, data: safeUsers });
 });
 
 // DELETE /api/admin/users/:id
-app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, (req, res) => {
+app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, async (req, res) => {
   const { id } = req.params;
   if (id === req.user.id) {
     return res.status(400).json({ success: false, message: 'Tidak bisa menghapus akun sendiri.' });
   }
 
-  let users = readJSON('users.json', []);
+  let users = await readJSON('users.json', []);
   const target = users.find(u => u.id === id);
   if (!target) return res.status(404).json({ success: false, message: 'User tidak ditemukan.' });
   if (target.role === 'admin') {
@@ -1004,7 +1068,7 @@ app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, (req, res) =
   }
 
   users = users.filter(u => u.id !== id);
-  writeJSON('users.json', users);
+  await writeJSON('users.json', users);
   res.json({ success: true, message: 'User berhasil dihapus.' });
 });
 
@@ -1068,7 +1132,7 @@ app.post('/api/ai/parse-schedule', upload.single('schedulePhoto'), async (req, r
       console.log(`🔁 [Auto-Replication Recurring]: Berhasil membuat 14 pertemuan mingguan untuk "${baseEvt.title}"`);
     }
 
-    const currentEvents = readJSON('events.json', []);
+    const currentEvents = await readJSON('events.json', []);
     const newSavedEvents = [];
 
     for (const item of finalEvents) {
@@ -1103,7 +1167,7 @@ app.post('/api/ai/parse-schedule', upload.single('schedulePhoto'), async (req, r
       newSavedEvents.push(newEvent);
     }
 
-    writeJSON('events.json', currentEvents);
+    await writeJSON('events.json', currentEvents);
 
     let oneSignalStatus = null;
     if (newSavedEvents.length > 0) {
@@ -1123,7 +1187,7 @@ app.post('/api/ai/parse-schedule', upload.single('schedulePhoto'), async (req, r
     // Sinkronisasi otomatis ke To-Do List untuk setiap jadwal bertipe Tugas
     for (const savedEvt of newSavedEvents) {
       if (savedEvt.type === 'Tugas' || savedEvt.category === 'task') {
-        syncCalendarEventToTask(savedEvt, 'create', authUser ? authUser.id : null);
+        await syncCalendarEventToTask(savedEvt, 'create', authUser ? authUser.id : null);
       }
     }
 
@@ -1158,8 +1222,8 @@ app.post('/api/notifications/test-reminder', async (req, res) => {
 });
 
 // GET /api/notifications/settings
-app.get('/api/notifications/settings', (req, res) => {
-  const settings = readJSON('notif_settings.json', {
+app.get('/api/notifications/settings', async (req, res) => {
+  const settings = await readJSON('notif_settings.json', {
     remind1Day: true,
     remind1Hour: true,
     remind10Min: true
@@ -1168,22 +1232,22 @@ app.get('/api/notifications/settings', (req, res) => {
 });
 
 // POST /api/notifications/settings
-app.post('/api/notifications/settings', authMiddleware, (req, res) => {
+app.post('/api/notifications/settings', authMiddleware, async (req, res) => {
   const { remind1Day, remind1Hour, remind10Min } = req.body;
   const settings = {
     remind1Day: Boolean(remind1Day),
     remind1Hour: Boolean(remind1Hour),
     remind10Min: Boolean(remind10Min)
   };
-  writeJSON('notif_settings.json', settings);
+  await writeJSON('notif_settings.json', settings);
   res.json({ success: true, message: 'Pengaturan notifikasi berhasil disimpan!', data: settings });
 });
 
 // ====================================================================
 // 3. Kalender Akademik & Events API (dilindungi authMiddleware)
 // ====================================================================
-app.get('/api/events', authMiddleware, (req, res) => {
-  let events = readJSON('events.json', []);
+app.get('/api/events', authMiddleware, async (req, res) => {
+  let events = await readJSON('events.json', []);
   // Admin lihat semua, user biasa hanya lihat miliknya atau event global (tanpa userId)
   if (req.user.role !== 'admin') {
     events = events.filter(e => !e.userId || e.userId === req.user.id);
@@ -1191,14 +1255,14 @@ app.get('/api/events', authMiddleware, (req, res) => {
   res.json({ success: true, data: events });
 });
 
-app.post('/api/events', authMiddleware, (req, res) => {
+app.post('/api/chat', async (req, res) => {
   try {
     const { title, type, category, start, end, allDay, room, lecturer, notes, color } = req.body;
     if (!title || !start) {
       return res.status(400).json({ success: false, message: 'Judul dan waktu mulai wajib diisi!' });
     }
 
-    const events = readJSON('events.json', []);
+    const events = await readJSON('events.json', []);
     const newEvent = {
       id: 'manual-' + Date.now(),
       title,
@@ -1217,11 +1281,11 @@ app.post('/api/events', authMiddleware, (req, res) => {
     };
 
     events.push(newEvent);
-    writeJSON('events.json', events);
+    await writeJSON('events.json', events);
 
     // Sinkronisasi otomatis ke To-Do List jika tipe Tugas
     if (newEvent.type === 'Tugas' || newEvent.category === 'task') {
-      syncCalendarEventToTask(newEvent, 'create', req.user.id);
+      await syncCalendarEventToTask(newEvent, 'create', req.user.id);
     }
 
     res.status(201).json({ success: true, message: 'Jadwal berhasil ditambahkan!', data: newEvent });
@@ -1231,10 +1295,10 @@ app.post('/api/events', authMiddleware, (req, res) => {
 });
 
 // PUT /api/events/:id - Edit Jadwal Kalender
-app.put('/api/events/:id', authMiddleware, (req, res) => {
+app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, async (req, res) => {
   const { id } = req.params;
   const { title, type, category, start, end, allDay, room, lecturer, notes, color } = req.body;
-  let events = readJSON('events.json', []);
+  let events = await readJSON('events.json', []);
   const index = events.findIndex(e => e.id === id);
   if (index === -1) return res.status(404).json({ success: false, message: 'Jadwal tidak ditemukan' });
 
@@ -1258,21 +1322,21 @@ app.put('/api/events/:id', authMiddleware, (req, res) => {
   };
 
   events[index] = updatedEvent;
-  writeJSON('events.json', events);
+  await writeJSON('events.json', events);
 
   // Sinkronisasi 2 arah ke To-Do List
   if (updatedEvent.type === 'Tugas' || updatedEvent.category === 'task') {
-    syncCalendarEventToTask(updatedEvent, 'create', req.user.id);
+    await syncCalendarEventToTask(updatedEvent, 'create', req.user.id);
   } else {
-    syncCalendarEventToTask(updatedEvent, 'delete');
+    await syncCalendarEventToTask(updatedEvent, 'delete');
   }
 
   res.json({ success: true, message: 'Jadwal berhasil diperbarui!', data: updatedEvent });
 });
 
-app.delete('/api/events/:id', authMiddleware, (req, res) => {
+app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, async (req, res) => {
   const { id } = req.params;
-  let events = readJSON('events.json', []);
+  let events = await readJSON('events.json', []);
   const target = events.find(e => e.id === id);
   if (!target) return res.status(404).json({ success: false, message: 'Jadwal tidak ditemukan' });
 
@@ -1282,10 +1346,10 @@ app.delete('/api/events/:id', authMiddleware, (req, res) => {
   }
 
   events = events.filter(e => e.id !== id);
-  writeJSON('events.json', events);
+  await writeJSON('events.json', events);
 
   // Hapus tugas sinkronisasi di To-Do List jika ada
-  syncCalendarEventToTask(target, 'delete');
+  await syncCalendarEventToTask(target, 'delete');
 
   res.json({ success: true, message: 'Jadwal berhasil dihapus!' });
 });
@@ -1293,15 +1357,15 @@ app.delete('/api/events/:id', authMiddleware, (req, res) => {
 // ====================================================================
 // 4. File Storage API (dilindungi authMiddleware)
 // ====================================================================
-app.get('/api/files', authMiddleware, (req, res) => {
-  let files = readJSON('files.json', []);
+app.get('/api/files', authMiddleware, async (req, res) => {
+  let files = await readJSON('files.json', []);
   if (req.user.role !== 'admin') {
     files = files.filter(f => !f.userId || f.userId === req.user.id);
   }
   res.json({ success: true, data: files });
 });
 
-app.post('/api/files/upload', authMiddleware, upload.single('courseFile'), (req, res) => {
+app.post('/api/chat', async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, message: 'Pilih file yang ingin diunggah.' });
@@ -1311,7 +1375,7 @@ app.post('/api/files/upload', authMiddleware, upload.single('courseFile'), (req,
     const sizeInMB = (req.file.size / (1024 * 1024)).toFixed(2) + ' MB';
     const todayStr = new Date().toISOString().split('T')[0];
 
-    const files = readJSON('files.json', []);
+    const files = await readJSON('files.json', []);
     const newFileRecord = {
       id: 'fil-' + Date.now(),
       name: req.file.originalname,
@@ -1325,7 +1389,7 @@ app.post('/api/files/upload', authMiddleware, upload.single('courseFile'), (req,
     };
 
     files.unshift(newFileRecord);
-    writeJSON('files.json', files);
+    await writeJSON('files.json', files);
 
     res.status(201).json({
       success: true,
@@ -1337,9 +1401,9 @@ app.post('/api/files/upload', authMiddleware, upload.single('courseFile'), (req,
   }
 });
 
-app.delete('/api/files/:id', authMiddleware, (req, res) => {
+app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, async (req, res) => {
   const { id } = req.params;
-  let files = readJSON('files.json', []);
+  let files = await readJSON('files.json', []);
   const target = files.find(f => f.id === id);
 
   if (!target) {
@@ -1358,7 +1422,7 @@ app.delete('/api/files/:id', authMiddleware, (req, res) => {
   }
 
   files = files.filter(f => f.id !== id);
-  writeJSON('files.json', files);
+  await writeJSON('files.json', files);
   res.json({ success: true, message: 'Berkas berhasil dihapus!' });
 });
 
@@ -1374,7 +1438,7 @@ app.post('/api/ai/analyze-file', authMiddleware, async (req, res) => {
       return res.status(400).json({ success: false, message: 'fileId dan action wajib diisi.' });
     }
 
-    const files = readJSON('files.json', []);
+    const files = await readJSON('files.json', []);
     const file = files.find(f => f.id === fileId);
     if (!file) return res.status(404).json({ success: false, message: 'File tidak ditemukan.' });
 
@@ -2125,7 +2189,7 @@ app.post('/api/ai/generate-quiz', authMiddleware, async (req, res) => {
       return res.status(400).json({ success: false, message: 'fileId wajib diisi.' });
     }
 
-    const files = readJSON('files.json', []);
+    const files = await readJSON('files.json', []);
     const file = files.find(f => f.id === fileId);
     if (!file) return res.status(404).json({ success: false, message: 'Berkas tidak ditemukan.' });
 
@@ -2252,21 +2316,21 @@ KEMBALIKAN HANYA JSON ARRAY valid tanpa teks tambahan:
   }
 });
 
-// GET /api/ai/quiz-history (Ambil Riwayat Sesi Kuis Pengguna)
-app.get('/api/ai/quiz-history', authMiddleware, (req, res) => {
-  let history = readJSON('quiz_history.json', []);
+// GET /api/ai/quiz-history (Ambil Riwayat Sesi Kuis Pengguna - Maksimal 35 terbaru)
+app.get('/api/ai/quiz-history', authMiddleware, async (req, res) => {
+  let history = await readJSON('quiz_history.json', []);
   if (req.user.role !== 'admin') {
     history = history.filter(h => !h.userId || h.userId === req.user.id);
   }
   history.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-  res.json({ success: true, data: history });
+  res.json({ success: true, data: history.slice(0, MAX_QUIZ_HISTORY_PER_USER) });
 });
 
-// POST /api/ai/quiz-history (Simpan Hasil Sesi Latihan Kuis)
-app.post('/api/ai/quiz-history', authMiddleware, (req, res) => {
+// POST /api/ai/quiz-history (Simpan Hasil Sesi Latihan Kuis + Enforce Limit 35 per User)
+app.post('/api/ai/quiz-history', authMiddleware, async (req, res) => {
   try {
     const { fileId, fileName, course, score, totalQuestions, correctCount, wrongCount, topicStats, answers } = req.body;
-    const history = readJSON('quiz_history.json', []);
+    let history = await readJSON('quiz_history.json', []);
     const sessionRecord = {
       id: 'quiz-' + Date.now(),
       fileId,
@@ -2283,9 +2347,49 @@ app.post('/api/ai/quiz-history', authMiddleware, (req, res) => {
     };
 
     history.push(sessionRecord);
-    writeJSON('quiz_history.json', history);
+    // Paksa batas maksimal 35 riwayat terbaru per user (otomatis hapus yang paling lama)
+    history = enforceQuizHistoryLimit(history);
+    await writeJSON('quiz_history.json', history);
 
     res.status(201).json({ success: true, message: 'Hasil kuis berhasil dicatat!', data: sessionRecord });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// DELETE /api/ai/quiz-history/:id (Hapus Satu Riwayat Kuis)
+app.delete('/api/ai/quiz-history/:id', authMiddleware, async (req, res) => {
+  try {
+    const targetId = req.params.id;
+    let history = await readJSON('quiz_history.json', []);
+    const targetItem = history.find(h => h.id === targetId);
+
+    if (!targetItem) {
+      return res.status(404).json({ success: false, message: 'Riwayat kuis tidak ditemukan.' });
+    }
+    if (req.user.role !== 'admin' && targetItem.userId && targetItem.userId !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Akses ditolak.' });
+    }
+
+    history = history.filter(h => h.id !== targetId);
+    await writeJSON('quiz_history.json', history);
+    res.json({ success: true, message: 'Riwayat kuis berhasil dihapus.' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// DELETE /api/ai/quiz-history (Hapus Semua Riwayat Kuis Milik User)
+app.delete('/api/ai/quiz-history', authMiddleware, async (req, res) => {
+  try {
+    let history = await readJSON('quiz_history.json', []);
+    if (req.user.role === 'admin') {
+      history = [];
+    } else {
+      history = history.filter(h => h.userId && h.userId !== req.user.id);
+    }
+    await writeJSON('quiz_history.json', history);
+    res.json({ success: true, message: 'Semua riwayat kuis berhasil dihapus.' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -2295,11 +2399,11 @@ app.post('/api/ai/quiz-history', authMiddleware, (req, res) => {
 app.post('/api/ai/evaluate-chat', authMiddleware, async (req, res) => {
   try {
     const { fileId, message, history: clientHistory } = req.body;
-    const files = readJSON('files.json', []);
+    const files = await readJSON('files.json', []);
     const file = fileId ? files.find(f => f.id === fileId) : null;
 
     // Ambil riwayat latihan kuis pengguna
-    let quizHistory = readJSON('quiz_history.json', []);
+    let quizHistory = await readJSON('quiz_history.json', []);
     if (req.user.role !== 'admin') {
       quizHistory = quizHistory.filter(h => !h.userId || h.userId === req.user.id);
     }
@@ -2541,7 +2645,7 @@ app.post('/api/ai/file-chat', authMiddleware, async (req, res) => {
       return res.status(400).json({ success: false, message: 'fileId dan message wajib diisi.' });
     }
 
-    const files = readJSON('files.json', []);
+    const files = await readJSON('files.json', []);
     const file = files.find(f => f.id === fileId);
     if (!file) return res.status(404).json({ success: false, message: 'File tidak ditemukan.' });
 
@@ -2629,8 +2733,8 @@ function sortTasksList(tasks) {
   });
 }
 
-app.get('/api/tasks', authMiddleware, (req, res) => {
-  let tasks = readJSON('tasks.json', []);
+app.get('/api/tasks', authMiddleware, async (req, res) => {
+  let tasks = await readJSON('tasks.json', []);
   if (req.user.role !== 'admin') {
     tasks = tasks.filter(t => !t.userId || t.userId === req.user.id);
   }
@@ -2638,13 +2742,13 @@ app.get('/api/tasks', authMiddleware, (req, res) => {
   res.json({ success: true, data: tasks });
 });
 
-app.post('/api/tasks', authMiddleware, (req, res) => {
+app.post('/api/tasks', authMiddleware, async (req, res) => {
   const { title, course, deadline, priority, notes } = req.body;
   if (!title || !deadline) {
     return res.status(400).json({ success: false, message: 'Nama tugas dan deadline wajib diisi!' });
   }
 
-  const tasks = readJSON('tasks.json', []);
+  const tasks = await readJSON('tasks.json', []);
   const newTask = {
     id: 'tsk-' + Date.now(),
     title,
@@ -2658,13 +2762,13 @@ app.post('/api/tasks', authMiddleware, (req, res) => {
   };
 
   tasks.push(newTask);
-  writeJSON('tasks.json', tasks);
+  await writeJSON('tasks.json', tasks);
   res.status(201).json({ success: true, message: 'Tugas berhasil dicatat!', data: newTask });
 });
 
-app.patch('/api/tasks/:id/toggle', authMiddleware, (req, res) => {
+app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, async (req, res) => {
   const { id } = req.params;
-  const tasks = readJSON('tasks.json', []);
+  const tasks = await readJSON('tasks.json', []);
   const target = tasks.find(t => t.id === id);
   if (!target) return res.status(404).json({ success: false, message: 'Tugas tidak ditemukan' });
 
@@ -2678,15 +2782,15 @@ app.patch('/api/tasks/:id/toggle', authMiddleware, (req, res) => {
   } else {
     delete target.completedAt;
   }
-  writeJSON('tasks.json', tasks);
+  await writeJSON('tasks.json', tasks);
 
   // Sinkronisasi 2 arah ke Kalender jika tugas ditautkan ke event kalender
   if (target.calendarEventId) {
-    const events = readJSON('events.json', []);
+    const events = await readJSON('events.json', []);
     const linkedEvent = events.find(e => String(e.id) === String(target.calendarEventId));
     if (linkedEvent) {
       linkedEvent.completed = target.completed;
-      writeJSON('events.json', events);
+      await writeJSON('events.json', events);
       console.log(`🔄 [Sync To-Do -> Kalender]: Status event kalender "${linkedEvent.title}" diupdate menjadi completed=${target.completed}.`);
     }
   }
@@ -2694,9 +2798,9 @@ app.patch('/api/tasks/:id/toggle', authMiddleware, (req, res) => {
   res.json({ success: true, data: target });
 });
 
-app.delete('/api/tasks/:id', authMiddleware, (req, res) => {
+app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, async (req, res) => {
   const { id } = req.params;
-  let tasks = readJSON('tasks.json', []);
+  let tasks = await readJSON('tasks.json', []);
   const target = tasks.find(t => t.id === id);
   if (!target) return res.status(404).json({ success: false, message: 'Tugas tidak ditemukan' });
 
@@ -2705,15 +2809,15 @@ app.delete('/api/tasks/:id', authMiddleware, (req, res) => {
   }
 
   tasks = tasks.filter(t => t.id !== id);
-  writeJSON('tasks.json', tasks);
+  await writeJSON('tasks.json', tasks);
 
   // Jika tugas terhubung dengan event kalender, tandai kalender
   if (target.calendarEventId) {
-    const events = readJSON('events.json', []);
+    const events = await readJSON('events.json', []);
     const linkedEvent = events.find(e => String(e.id) === String(target.calendarEventId));
     if (linkedEvent) {
       linkedEvent.hasLinkedTask = false;
-      writeJSON('events.json', events);
+      await writeJSON('events.json', events);
     }
   }
 
@@ -2723,21 +2827,21 @@ app.delete('/api/tasks/:id', authMiddleware, (req, res) => {
 // ====================================================================
 // 6. Catatan Digital Kuliah (dilindungi authMiddleware)
 // ====================================================================
-app.get('/api/notes', authMiddleware, (req, res) => {
-  let notes = readJSON('notes.json', []);
+app.get('/api/notes', authMiddleware, async (req, res) => {
+  let notes = await readJSON('notes.json', []);
   if (req.user.role !== 'admin') {
     notes = notes.filter(n => !n.userId || n.userId === req.user.id);
   }
   res.json({ success: true, data: notes });
 });
 
-app.post('/api/notes', authMiddleware, (req, res) => {
+app.post('/api/notes', authMiddleware, async (req, res) => {
   const { title, course, content, tags } = req.body;
   if (!title || !content) {
     return res.status(400).json({ success: false, message: 'Judul dan isi catatan wajib diisi!' });
   }
 
-  const notes = readJSON('notes.json', []);
+  const notes = await readJSON('notes.json', []);
   const newNote = {
     id: 'not-' + Date.now(),
     title,
@@ -2749,13 +2853,13 @@ app.post('/api/notes', authMiddleware, (req, res) => {
   };
 
   notes.unshift(newNote);
-  writeJSON('notes.json', notes);
+  await writeJSON('notes.json', notes);
   res.status(201).json({ success: true, message: 'Catatan kuliah berhasil disimpan!', data: newNote });
 });
 
-app.delete('/api/notes/:id', authMiddleware, (req, res) => {
+app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, async (req, res) => {
   const { id } = req.params;
-  let notes = readJSON('notes.json', []);
+  let notes = await readJSON('notes.json', []);
   const target = notes.find(n => n.id === id);
   if (!target) return res.status(404).json({ success: false, message: 'Catatan tidak ditemukan' });
 
@@ -2764,15 +2868,15 @@ app.delete('/api/notes/:id', authMiddleware, (req, res) => {
   }
 
   notes = notes.filter(n => n.id !== id);
-  writeJSON('notes.json', notes);
+  await writeJSON('notes.json', notes);
   res.json({ success: true, message: 'Catatan berhasil dihapus' });
 });
 
 // ====================================================================
 // 7. Pemantau Nilai & Kelulusan (dilindungi authMiddleware)
 // ====================================================================
-app.get('/api/grades', authMiddleware, (req, res) => {
-  const grades = readJSON('grades.json', {
+app.get('/api/grades', authMiddleware, async (req, res) => {
+  const grades = await readJSON('grades.json', {
     targetSks: 144,
     completedSksPrior: 96,
     targetIpk: 3.85,
@@ -2782,7 +2886,7 @@ app.get('/api/grades', authMiddleware, (req, res) => {
   res.json({ success: true, data: grades });
 });
 
-app.post('/api/grades', authMiddleware, (req, res) => {
+app.post('/api/grades', authMiddleware, async (req, res) => {
   const { targetSks, completedSksPrior, targetIpk, ipkPrior, courses } = req.body;
   const gradeData = {
     targetSks: Number(targetSks) || 144,
@@ -2792,12 +2896,12 @@ app.post('/api/grades', authMiddleware, (req, res) => {
     courses: Array.isArray(courses) ? courses : []
   };
 
-  writeJSON('grades.json', gradeData);
+  await writeJSON('grades.json', gradeData);
   res.json({ success: true, message: 'Data nilai & target kelulusan berhasil diperbarui!', data: gradeData });
 });
 
 // Fallback route ke index.html
-app.get('*', (req, res) => {
+app.get('*', async (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
@@ -2810,13 +2914,14 @@ process.on('unhandledRejection', (reason) => {
   console.error('⚠️ [Unhandled Rejection]:', reason);
 });
 
-// Start Server
-app.listen(PORT, () => {
+// Start Server (Bind 0.0.0.0 untuk kompatibilitas Koyeb / Cloud Hosting)
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`
   ==============================================================
   🎓 STUDENT PLANNER & SCHEDULER BACKEND BERJALAN DENGAN SUKSES!
   ==============================================================
-  🔗 URL Server: http://localhost:${PORT}
+  🔗 URL Server: http://0.0.0.0:${PORT}
+  💾 Storage   : ${APPS_SCRIPT_URL ? 'Google Sheets (Apps Script)' : 'Lokal JSON (data/)'}
   🤖 Model AI  : Google Gemini 3.5 Flash Lite (${GEMINI_API_KEY ? 'Aktif' : 'Simulasi/Offline Ready'})
   🔔 OneSignal : Push Notification (${ONESIGNAL_APP_ID && ONESIGNAL_REST_KEY ? 'Aktif' : 'Simulasi/Offline Ready'})
   🔐 Auth      : JWT + bcrypt (Aktif)

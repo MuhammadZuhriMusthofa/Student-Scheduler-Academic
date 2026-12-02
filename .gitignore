@@ -18,6 +18,10 @@ yarn-debug.log*
 yarn-error.log*
 uploads/*.tmp
 
+# Local Database & Uploaded User Files
+data/
+uploads/
+
 # OS & Editor files
 .DS_Store
 Thumbs.db

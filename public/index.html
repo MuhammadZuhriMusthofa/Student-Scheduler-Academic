@@ -1025,11 +1025,11 @@
                       <!-- Dynamic rendering by JS -->
                     </div>
 
-                    <!-- Tombol Expand "Lihat Semua Topik" -->
+                    <!-- Tombol Expand "Lebih Banyak" -->
                     <div id="ai-topic-expand-wrap" style="display:none; text-align:center; margin-top:0.6rem;">
                       <button id="btn-toggle-all-topics" class="btn btn-sm btn-ghost"
                         style="font-size:0.75rem; color:var(--primary); font-weight:600;">
-                        <i class="fa-solid fa-chevron-down"></i> Lihat Semua Topik (<span
+                        <i class="fa-solid fa-chevron-down"></i> Lebih Banyak (<span
                           id="ai-topic-hidden-count">0</span> lagi)
                       </button>
                     </div>
@@ -1079,6 +1079,23 @@
                       pemahaman dan memetakan kemampuan topik Anda.
                     </p>
                   </div>
+
+                  <!-- Riwayat Sesi Latihan Kuis (Max 35 per User + Hapus Satuan/Massal) -->
+                  <div id="ai-quiz-history-section" class="ai-quiz-history-section" style="display:none; margin-top:1rem; padding-top:0.85rem; border-top:1px solid var(--border-color);">
+                    <div class="ai-quiz-history-header">
+                      <div class="ai-quiz-history-title-wrap">
+                        <i class="fa-solid fa-clock-rotate-left text-primary"></i>
+                        <span>Riwayat Sesi Latihan</span>
+                        <span id="ai-quiz-history-count-badge" class="ai-quiz-history-badge">0/35</span>
+                      </div>
+                      <button id="btn-delete-all-quiz-history" class="btn btn-sm btn-danger-ghost" title="Hapus Semua Riwayat Kuis">
+                        <i class="fa-solid fa-trash-can"></i> Hapus Semua Riwayat
+                      </button>
+                    </div>
+                    <div id="ai-quiz-history-list" class="ai-quiz-history-list">
+                      <!-- Render dinamis via JS -->
+                    </div>
+                  </div>
                 </div>
 
                 <!-- Quick Action Prompt Suggestions -->
@@ -1114,13 +1131,27 @@
                   </div>
                 </div>
 
-                <!-- Chat Input Bar (Sleek & Compact) -->
+                <!-- Chat Input Bar (WhatsApp-Style Dynamic Mic/Send Button) -->
                 <div class="ai-chat-input-bar">
                   <textarea id="ai-chat-input" class="form-control ai-chat-textarea" rows="1"
-                    placeholder="Tanyakan materi, strategi belajar, penjelasan detail..."></textarea>
-                  <button id="btn-ai-send-chat" class="btn btn-primary ai-chat-send-btn" title="Kirim Pesan">
-                    <i class="fa-solid fa-paper-plane"></i>
+                    placeholder="Tanyakan materi, strategi belajar, atau tekan mikrofon..."></textarea>
+                  <button id="btn-ai-send-chat" class="btn btn-primary ai-chat-send-btn" data-mode="mic" title="Rekam Suara (Bahasa Indonesia)">
+                    <i class="fa-solid fa-microphone"></i>
                   </button>
+                </div>
+
+                <!-- Modal Konfirmasi Hapus Riwayat Kuis -->
+                <div id="ai-confirm-modal" class="ai-confirm-modal" style="display:none;">
+                  <div class="ai-confirm-backdrop"></div>
+                  <div class="ai-confirm-dialog">
+                    <div class="ai-confirm-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <h4 id="ai-confirm-title" class="ai-confirm-title">Konfirmasi Hapus</h4>
+                    <p id="ai-confirm-message" class="ai-confirm-message">Apakah Anda yakin ingin menghapus data ini?</p>
+                    <div class="ai-confirm-actions">
+                      <button id="btn-ai-confirm-cancel" class="btn btn-sm btn-ghost">Batal</button>
+                      <button id="btn-ai-confirm-ok" class="btn btn-sm btn-danger">Ya, Hapus</button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
