@@ -2395,18 +2395,20 @@ app.delete('/api/ai/quiz-history', authMiddleware, async (req, res) => {
   }
 });
 
-// POST /api/ai/evaluate-chat (Chat Evaluasi Berdasarkan Riwayat Latihan Soal)
+// POST /api/ai/evaluate-chat (Chat Evaluasi Berdasarkan Riwayat Latihan Soal & Sesi Spesifik)
 app.post('/api/ai/evaluate-chat', authMiddleware, async (req, res) => {
   try {
-    const { fileId, message, history: clientHistory } = req.body;
+    const { fileId, historyId, message, history: clientHistory } = req.body;
     const files = await readJSON('files.json', []);
     const file = fileId ? files.find(f => f.id === fileId) : null;
 
     // Ambil riwayat latihan kuis pengguna
-    let quizHistory = await readJSON('quiz_history.json', []);
+    const allHistory = await readJSON('quiz_history.json', []);
+    let quizHistory = allHistory;
     if (req.user.role !== 'admin') {
       quizHistory = quizHistory.filter(h => !h.userId || h.userId === req.user.id);
     }
+    const targetSession = historyId ? quizHistory.find(h => h.id === historyId) : null;
     if (fileId) {
       quizHistory = quizHistory.filter(h => h.fileId === fileId);
     }
@@ -2463,6 +2465,10 @@ app.post('/api/ai/evaluate-chat', authMiddleware, async (req, res) => {
     // ================================================================
     // SYSTEM PROMPT ACADIX AI (INTENT-AWARE & NATURAL CONVERSATION)
     // ================================================================
+    const sessionSnippet = targetSession
+      ? `\n[KONTEKS SESI LATIHAN YANG SEDANG DIBUKA]:\n- Berkas: ${targetSession.fileName}\n- Skor Sesi: ${targetSession.score}% (${targetSession.correctCount}/${targetSession.totalQuestions} benar)\n- Soal yang masih salah: ${(targetSession.answers || []).filter(a => !a.isCorrect).map(a => `"${a.question}" (Jawaban user: "${a.userAnswer}", Kunci: "${a.correctAnswer}")`).join('; ') || 'Tidak ada (Semua benar!)'}\n`
+      : '';
+
     const prompt = `System: Kamu adalah asisten belajar bernama Acadix AI untuk mahasiswa Indonesia di platform Acadix PRO.
 PANDUAN UTAMA:
 - Jawab SELALU berdasarkan pertanyaan terakhir user: "${userMessage}".
@@ -2486,7 +2492,7 @@ PANDUAN UTAMA:
 - Jumlah Sesi Latihan: ${quizHistory.length} sesi
 - Rata-rata Skor: ${averageScore !== null ? averageScore + '%' : 'Belum pernah latihan'}
 - Topik Lemah: ${weakTopics.map(t => `${t.topic} (${t.percentage}%)`).join(', ') || 'Belum ada'}
-- Topik Kuat: ${strongTopics.map(t => `${t.topic} (${t.percentage}%)`).join(', ') || 'Belum ada'}
+- Topik Kuat: ${strongTopics.map(t => `${t.topic} (${t.percentage}%)`).join(', ') || 'Belum ada'}${sessionSnippet}
 ${fileSnippet ? `\nCuplikan Isi Berkas:\n"""\n${fileSnippet}\n"""\n` : ''}
 
 [RIWAYAT PERCAKAPAN SEBELUMNYA]:
@@ -2620,9 +2626,21 @@ Ada yang ingin kamu diskusikan lebih detail tentang berkas **${fileNameStr}** at
       }
     }
 
+    // Jika percakapan dilakukan dari Detail Riwayat Sesi, simpan ke chatHistory sesi tersebut
+    if (targetSession && userMessage) {
+      if (!Array.isArray(targetSession.chatHistory)) targetSession.chatHistory = [];
+      const nowIso = new Date().toISOString();
+      targetSession.chatHistory.push(
+        { role: 'user', content: userMessage, timestamp: nowIso },
+        { role: 'ai', content: aiResult, timestamp: nowIso }
+      );
+      await writeJSON('quiz_history.json', allHistory);
+    }
+
     res.json({
       success: true,
       reply: aiResult,
+      sessionChatHistory: targetSession ? targetSession.chatHistory : undefined,
       stats: {
         totalSessions: quizHistory.length,
         averageScore,

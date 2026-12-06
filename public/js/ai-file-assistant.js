@@ -38,6 +38,11 @@ window.aiFileAssistant = {
   isRecording: false,
   recognition: null,
   activeSpeakBtn: null,
+  quizHistoryItems: [],
+  activeHistoryItem: null,
+  isHistoryChatLoading: false,
+  historyIsRecording: false,
+  historyRecognition: null,
 
   init() {
     this.bindEvents();
@@ -226,8 +231,9 @@ window.aiFileAssistant = {
           this.sendChatMessage(this.lastUserMessage);
         }
       }
-      // Hapus satu riwayat kuis
+      // Hapus satu riwayat kuis (stopPropagation agar tidak membuka detail riwayat)
       if (e.target.closest('.btn-delete-quiz-history')) {
+        e.stopPropagation();
         const btn = e.target.closest('.btn-delete-quiz-history');
         const historyId = btn.getAttribute('data-id');
         if (historyId) {
@@ -237,6 +243,39 @@ window.aiFileAssistant = {
             () => this.deleteQuizHistoryItem(historyId)
           );
         }
+        return;
+      }
+      // Klik kartu riwayat kuis -> buka detail & lanjutkan percakapan AI
+      if (e.target.closest('.ai-quiz-history-item')) {
+        const card = e.target.closest('.ai-quiz-history-item');
+        const historyId = card.getAttribute('data-id');
+        if (historyId) {
+          this.openHistoryDetailModal(historyId);
+        }
+      }
+      // Tutup detail riwayat
+      if (e.target.closest('#btn-close-history-detail') || e.target.closest('.ai-history-detail-backdrop')) {
+        this.closeHistoryDetailModal();
+      }
+      // Toggle pembahasan soal pada detail riwayat
+      if (e.target.closest('#btn-toggle-history-answers')) {
+        const list = document.getElementById('ai-history-answers-list');
+        const chev = document.getElementById('ai-history-answers-chevron');
+        if (list) {
+          const isOpen = list.style.display !== 'none';
+          list.style.display = isOpen ? 'none' : 'flex';
+          if (chev) chev.className = isOpen ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-up';
+        }
+      }
+      // Quick prompt pada detail riwayat
+      if (e.target.closest('.ai-history-quick-btn')) {
+        const btn = e.target.closest('.ai-history-quick-btn');
+        const promptText = btn.getAttribute('data-prompt');
+        if (promptText) this.sendHistoryChatMessage(promptText);
+      }
+      // Tombol aksi dinamis chat detail riwayat (Mic / Kirim)
+      if (e.target.closest('#btn-ai-history-send')) {
+        this.handleHistoryChatActionButton();
       }
       // Hapus semua riwayat kuis
       if (e.target.closest('#btn-delete-all-quiz-history')) {
@@ -256,6 +295,9 @@ window.aiFileAssistant = {
       }
       if (e.target.id === 'ai-chat-input') {
         this.updateChatActionButton();
+      }
+      if (e.target.id === 'ai-history-chat-input') {
+        this.updateHistoryChatActionButton();
       }
     });
 
@@ -297,6 +339,11 @@ window.aiFileAssistant = {
         e.preventDefault();
         if (this.isRecording) this.stopVoiceRecording();
         this.sendChatMessage();
+      }
+      if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'ai-history-chat-input') {
+        e.preventDefault();
+        if (this.historyIsRecording) this.stopHistoryVoiceRecording();
+        this.sendHistoryChatMessage();
       }
     });
     this.updateChatActionButton();
@@ -1781,6 +1828,7 @@ window.aiFileAssistant = {
       if (!res.ok || !data.success) return;
 
       const items = Array.isArray(data.data) ? data.data : [];
+      this.quizHistoryItems = items;
       if (items.length === 0) {
         section.style.display = 'none';
         return;
@@ -1797,14 +1845,16 @@ window.aiFileAssistant = {
           : '-';
         const fileName = this.escapeHtml(item.fileName || 'Berkas Kuliah');
         const idEsc = this.escapeHtml(item.id);
+        const chatCount = Array.isArray(item.chatHistory) ? item.chatHistory.length : 0;
 
         return `
-          <div class="ai-quiz-history-item" data-id="${idEsc}">
+          <div class="ai-quiz-history-item" data-id="${idEsc}" title="Klik untuk lihat pembahasan & lanjutkan chat AI">
             <div class="ai-quiz-history-info">
-              <div class="ai-quiz-history-file" title="${fileName}">${fileName}</div>
+              <div class="ai-quiz-history-file">${fileName}</div>
               <div class="ai-quiz-history-meta">
                 <span><i class="fa-regular fa-clock"></i> ${dateStr}</span>
                 <span>• ${item.correctCount || 0}/${item.totalQuestions || 0} benar</span>
+                ${chatCount > 0 ? `<span>• <i class="fa-regular fa-comments"></i> ${Math.ceil(chatCount / 2)} chat</span>` : ''}
               </div>
             </div>
             <div class="ai-quiz-history-actions">
@@ -1812,6 +1862,7 @@ window.aiFileAssistant = {
               <button class="btn-delete-quiz-history" data-id="${idEsc}" title="Hapus Riwayat Ini">
                 <i class="fa-solid fa-trash-can"></i>
               </button>
+              <i class="fa-solid fa-chevron-right ai-quiz-history-chevron"></i>
             </div>
           </div>
         `;
@@ -1827,6 +1878,7 @@ window.aiFileAssistant = {
     const msgEl = document.getElementById('ai-confirm-message');
     const cancelBtn = document.getElementById('btn-ai-confirm-cancel');
     const okBtn = document.getElementById('btn-ai-confirm-ok');
+    const backdrop = modal ? modal.querySelector('.ai-confirm-backdrop') : null;
 
     if (!modal || !okBtn || !cancelBtn) {
       if (window.confirm(`${title}\n\n${message}`)) onConfirm?.();
@@ -1836,18 +1888,315 @@ window.aiFileAssistant = {
     if (titleEl) titleEl.textContent = title;
     if (msgEl) msgEl.textContent = message;
     modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
 
     const closeModal = () => {
       modal.style.display = 'none';
+      document.body.style.overflow = this.activeHistoryItem ? 'hidden' : '';
       okBtn.onclick = null;
       cancelBtn.onclick = null;
+      if (backdrop) backdrop.onclick = null;
     };
 
     cancelBtn.onclick = closeModal;
+    if (backdrop) backdrop.onclick = closeModal;
     okBtn.onclick = async () => {
       closeModal();
       await onConfirm?.();
     };
+  },
+
+  // ==================================================================
+  // BAGIAN 5: DETAIL RIWAYAT SESI LATIHAN & LANJUTKAN PERCAKAPAN AI
+  // ==================================================================
+  openHistoryDetailModal(historyId) {
+    const item = (this.quizHistoryItems || []).find(h => h.id === historyId);
+    if (!item) return;
+
+    this.activeHistoryItem = item;
+    const modal = document.getElementById('ai-history-detail-modal');
+    const titleEl = document.getElementById('ai-history-detail-title');
+    const metaEl = document.getElementById('ai-history-detail-meta');
+    const scoreEl = document.getElementById('ai-history-detail-score');
+    const answersCountEl = document.getElementById('ai-history-answers-count');
+    const answersListEl = document.getElementById('ai-history-answers-list');
+    const chevronEl = document.getElementById('ai-history-answers-chevron');
+    if (!modal) return;
+
+    const score = Number(item.score) || 0;
+    const scoreCls = score >= 75 ? 'high' : score >= 50 ? 'mid' : 'low';
+    const dateStr = item.timestamp
+      ? new Date(item.timestamp).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : '-';
+
+    if (titleEl) titleEl.textContent = item.fileName || 'Sesi Latihan';
+    if (metaEl) metaEl.textContent = `${item.course || 'Umum'} • ${dateStr} • ${item.correctCount || 0}/${item.totalQuestions || 0} benar`;
+    if (scoreEl) {
+      scoreEl.textContent = `${score}%`;
+      scoreEl.className = `ai-quiz-history-score ${scoreCls}`;
+    }
+
+    // Render Pembahasan Soal Sesi Ini
+    const answers = Array.isArray(item.answers) ? item.answers : [];
+    if (answersCountEl) answersCountEl.textContent = answers.length;
+    if (answersListEl) {
+      answersListEl.style.display = 'none';
+      if (chevronEl) chevronEl.className = 'fa-solid fa-chevron-down';
+      if (answers.length === 0) {
+        answersListEl.innerHTML = '<p style="margin:0; font-size:0.78rem; color:var(--text-muted);">Detail soal untuk sesi ini tidak tersedia.</p>';
+      } else {
+        answersListEl.innerHTML = answers.map((a, idx) => `
+          <div class="ai-history-answer-card ${a.isCorrect ? 'correct' : 'wrong'}">
+            <div style="font-weight:700; margin-bottom:0.25rem; color:var(--text-main);">
+              ${idx + 1}. ${this.escapeHtml(a.question || '-')}
+            </div>
+            <div style="color:${a.isCorrect ? '#10b981' : '#ef4444'}; font-weight:600;">
+              ${a.isCorrect ? '✅' : '❌'} Jawaban Anda: ${this.escapeHtml(a.userAnswer || '-')}
+            </div>
+            ${!a.isCorrect ? `<div style="color:#10b981; font-weight:600; margin-top:0.15rem;">🎯 Kunci: ${this.escapeHtml(a.correctAnswer || '-')}</div>` : ''}
+            ${a.explanation ? `<div style="margin-top:0.3rem; color:var(--text-muted);">${this.escapeHtml(a.explanation)}</div>` : ''}
+          </div>
+        `).join('');
+      }
+    }
+
+    this.renderHistoryChatMessages();
+    this.updateHistoryChatActionButton();
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  },
+
+  closeHistoryDetailModal() {
+    const modal = document.getElementById('ai-history-detail-modal');
+    if (modal) modal.style.display = 'none';
+    if (this.historyIsRecording) this.stopHistoryVoiceRecording();
+    this.activeHistoryItem = null;
+    document.body.style.overflow = '';
+  },
+
+  renderHistoryChatMessages() {
+    const container = document.getElementById('ai-history-chat-messages');
+    if (!container || !this.activeHistoryItem) return;
+
+    const chatHistory = Array.isArray(this.activeHistoryItem.chatHistory) ? this.activeHistoryItem.chatHistory : [];
+    container.innerHTML = '';
+
+    if (chatHistory.length === 0) {
+      const wrongCount = (this.activeHistoryItem.answers || []).filter(a => !a.isCorrect).length;
+      const introText = `Halo! Ini adalah ruang diskusi untuk sesi latihan **${this.activeHistoryItem.fileName || 'berkas ini'}** dengan skor **${this.activeHistoryItem.score || 0}%** (${wrongCount} soal perlu diperdalam).\n\nSilakan tanyakan apa saja mengenai soal atau materi dari sesi ini, atau pilih pertanyaan cepat di bawah!`;
+      this.appendHistoryBubble('ai', introText);
+    } else {
+      chatHistory.forEach(msg => {
+        this.appendHistoryBubble(msg.role === 'user' ? 'user' : 'ai', msg.content);
+      });
+    }
+  },
+
+  appendHistoryBubble(role, content) {
+    const container = document.getElementById('ai-history-chat-messages');
+    const scrollBody = document.getElementById('ai-history-detail-body');
+    if (!container) return;
+
+    const isUser = role === 'user';
+    const div = document.createElement('div');
+    div.className = `ai-chat-bubble ${isUser ? 'user' : 'ai'}`;
+
+    const formattedContent = isUser
+      ? `<p style="margin:0;">${this.escapeHtml(content)}</p>`
+      : this.renderMarkdown(content);
+
+    const actionToolbar = !isUser ? `
+      <div class="ai-bubble-toolbar">
+        <button class="btn-bubble-action btn-speak-bubble" title="Bacakan Jawaban (Suara)">
+          <i class="fa-solid fa-volume-high"></i> <span>Dengarkan</span>
+        </button>
+        <button class="btn-bubble-action btn-copy-bubble" title="Salin Jawaban ke Clipboard">
+          <i class="fa-solid fa-copy"></i> <span>Salin</span>
+        </button>
+      </div>` : '';
+
+    div.innerHTML = `
+      ${!isUser ? '<div class="bubble-avatar"><i class="fa-solid fa-robot"></i></div>' : ''}
+      <div class="bubble-content" data-raw="${this.escapeHtml(content)}">
+        ${formattedContent}
+        ${actionToolbar}
+      </div>
+      ${isUser ? '<div class="bubble-avatar user"><i class="fa-solid fa-user"></i></div>' : ''}
+    `;
+
+    container.appendChild(div);
+    if (scrollBody) {
+      scrollBody.scrollTop = scrollBody.scrollHeight;
+    }
+  },
+
+  async sendHistoryChatMessage(customPrompt = null) {
+    if (!this.activeHistoryItem || this.isHistoryChatLoading) return;
+    const input = document.getElementById('ai-history-chat-input');
+    const sendBtn = document.getElementById('btn-ai-history-send');
+    const message = customPrompt || (input ? input.value.trim() : '');
+    if (!message) return;
+
+    if (!customPrompt && input) {
+      input.value = '';
+      this.updateHistoryChatActionButton();
+    }
+
+    this.isHistoryChatLoading = true;
+    if (sendBtn) sendBtn.disabled = true;
+
+    this.appendHistoryBubble('user', message);
+
+    const container = document.getElementById('ai-history-chat-messages');
+    const scrollBody = document.getElementById('ai-history-detail-body');
+    const loadingId = 'history-loading-' + Date.now();
+    if (container) {
+      const loadDiv = document.createElement('div');
+      loadDiv.id = loadingId;
+      loadDiv.className = 'ai-chat-bubble ai loading';
+      loadDiv.innerHTML = `
+        <div class="bubble-avatar"><i class="fa-solid fa-robot"></i></div>
+        <div class="bubble-content"><span class="typing-dots"><span></span><span></span><span></span></span></div>`;
+      container.appendChild(loadDiv);
+      if (scrollBody) scrollBody.scrollTop = scrollBody.scrollHeight;
+    }
+
+    try {
+      const authHeaders = window.getAuthHeaders ? window.getAuthHeaders() : {};
+      const existingHistory = Array.isArray(this.activeHistoryItem.chatHistory) ? this.activeHistoryItem.chatHistory : [];
+      const res = await fetch('/api/ai/evaluate-chat', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          fileId: this.activeHistoryItem.fileId || this.selectedFileId,
+          historyId: this.activeHistoryItem.id,
+          message,
+          history: existingHistory.slice(-8)
+        })
+      });
+      const data = await res.json();
+      document.getElementById(loadingId)?.remove();
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || data.error || 'Gagal memproses balasan AI');
+      }
+
+      this.appendHistoryBubble('ai', data.reply);
+      if (Array.isArray(data.sessionChatHistory)) {
+        this.activeHistoryItem.chatHistory = data.sessionChatHistory;
+      } else {
+        if (!Array.isArray(this.activeHistoryItem.chatHistory)) this.activeHistoryItem.chatHistory = [];
+        this.activeHistoryItem.chatHistory.push(
+          { role: 'user', content: message },
+          { role: 'ai', content: data.reply }
+        );
+      }
+      // Refresh badge jumlah chat pada kartu daftar riwayat di belakang
+      this.fetchQuizHistory();
+    } catch (err) {
+      document.getElementById(loadingId)?.remove();
+      this.appendHistoryBubble('ai', `❌ Gagal menghubungi AI: ${err.message}`);
+    } finally {
+      this.isHistoryChatLoading = false;
+      if (sendBtn) sendBtn.disabled = false;
+    }
+  },
+
+  updateHistoryChatActionButton() {
+    const input = document.getElementById('ai-history-chat-input');
+    const btn = document.getElementById('btn-ai-history-send');
+    if (!btn) return;
+
+    if (this.historyIsRecording) {
+      btn.setAttribute('data-mode', 'recording');
+      btn.classList.add('recording');
+      btn.title = 'Hentikan Rekaman Suara';
+      btn.innerHTML = '<i class="fa-solid fa-stop"></i>';
+      return;
+    }
+
+    btn.classList.remove('recording');
+    const hasText = input && input.value.trim().length > 0;
+    if (hasText) {
+      btn.setAttribute('data-mode', 'send');
+      btn.title = 'Kirim Pesan';
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i>';
+    } else {
+      btn.setAttribute('data-mode', 'mic');
+      btn.title = 'Rekam Suara (Bahasa Indonesia)';
+      btn.innerHTML = '<i class="fa-solid fa-microphone"></i>';
+    }
+  },
+
+  handleHistoryChatActionButton() {
+    const input = document.getElementById('ai-history-chat-input');
+    if (this.historyIsRecording) {
+      this.stopHistoryVoiceRecording();
+      return;
+    }
+    if (input && input.value.trim().length > 0) {
+      this.sendHistoryChatMessage();
+    } else {
+      this.startHistoryVoiceRecording();
+    }
+  },
+
+  startHistoryVoiceRecording() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      window.showToast?.('Browser Anda belum mendukung fitur rekam suara (Web Speech API).', 'warning');
+      return;
+    }
+    const input = document.getElementById('ai-history-chat-input');
+    if (!this.historyRecognition) {
+      const rec = new SpeechRecognition();
+      rec.lang = 'id-ID';
+      rec.interimResults = true;
+      rec.continuous = false;
+
+      rec.onstart = () => {
+        this.historyIsRecording = true;
+        if (input) input.setAttribute('placeholder', 'Mendengarkan suara Anda (id-ID)...');
+        this.updateHistoryChatActionButton();
+      };
+      rec.onresult = (event) => {
+        let transcript = '';
+        for (let i = 0; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        if (input && transcript) {
+          input.value = transcript.trim();
+          this.updateHistoryChatActionButton();
+        }
+      };
+      rec.onerror = () => {
+        this.historyIsRecording = false;
+        if (input) input.setAttribute('placeholder', 'Lanjutkan tanya jawab dengan AI tentang sesi ini...');
+        this.updateHistoryChatActionButton();
+      };
+      rec.onend = () => {
+        this.historyIsRecording = false;
+        if (input) input.setAttribute('placeholder', 'Lanjutkan tanya jawab dengan AI tentang sesi ini...');
+        this.updateHistoryChatActionButton();
+      };
+      this.historyRecognition = rec;
+    }
+    try {
+      this.historyRecognition.start();
+    } catch (_) {
+      this.historyIsRecording = false;
+      this.updateHistoryChatActionButton();
+    }
+  },
+
+  stopHistoryVoiceRecording() {
+    if (this.historyRecognition && this.historyIsRecording) {
+      try { this.historyRecognition.stop(); } catch (_) {}
+    }
+    this.historyIsRecording = false;
+    const input = document.getElementById('ai-history-chat-input');
+    if (input) input.setAttribute('placeholder', 'Lanjutkan tanya jawab dengan AI tentang sesi ini...');
+    this.updateHistoryChatActionButton();
   },
 
   async deleteQuizHistoryItem(historyId) {

@@ -44,7 +44,7 @@ const COLLECTIONS = {
   'quiz_history.json': {
     sheetName: 'QuizHistory',
     isObject: false,
-    headers: ['id', 'userId', 'fileId', 'fileName', 'course', 'score', 'totalQuestions', 'correctCount', 'wrongCount', 'topicStats', 'answers', 'timestamp']
+    headers: ['id', 'userId', 'fileId', 'fileName', 'course', 'score', 'totalQuestions', 'correctCount', 'wrongCount', 'topicStats', 'answers', 'chatHistory', 'timestamp']
   },
   'grades.json': {
     sheetName: 'Grades',
@@ -95,7 +95,7 @@ function serializeCell_(val) {
 
 function parseCell_(val, header) {
   if (val === '' || val === null || val === undefined) {
-    if (header === 'tags' || header === 'remindersSent' || header === 'answers') return [];
+    if (header === 'tags' || header === 'remindersSent' || header === 'answers' || header === 'chatHistory') return [];
     if (header === 'topicStats') return {};
     return undefined;
   }

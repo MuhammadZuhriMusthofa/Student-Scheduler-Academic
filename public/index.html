@@ -1139,20 +1139,6 @@
                     <i class="fa-solid fa-microphone"></i>
                   </button>
                 </div>
-
-                <!-- Modal Konfirmasi Hapus Riwayat Kuis -->
-                <div id="ai-confirm-modal" class="ai-confirm-modal" style="display:none;">
-                  <div class="ai-confirm-backdrop"></div>
-                  <div class="ai-confirm-dialog">
-                    <div class="ai-confirm-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
-                    <h4 id="ai-confirm-title" class="ai-confirm-title">Konfirmasi Hapus</h4>
-                    <p id="ai-confirm-message" class="ai-confirm-message">Apakah Anda yakin ingin menghapus data ini?</p>
-                    <div class="ai-confirm-actions">
-                      <button id="btn-ai-confirm-cancel" class="btn btn-sm btn-ghost">Batal</button>
-                      <button id="btn-ai-confirm-ok" class="btn btn-sm btn-danger">Ya, Hapus</button>
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
@@ -1575,6 +1561,79 @@
         <button type="button" class="btn btn-outline" data-close="modal-notif-settings">Tutup</button>
         <button id="btn-save-notif-settings" type="button" class="btn btn-primary"><i
             class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DETAIL RIWAYAT SESI LATIHAN & LANJUTKAN CHAT AI -->
+  <div id="ai-history-detail-modal" class="ai-history-detail-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="ai-history-detail-title">
+    <div class="ai-history-detail-backdrop"></div>
+    <div class="ai-history-detail-container">
+      <!-- Header -->
+      <div class="ai-history-detail-header">
+        <button id="btn-close-history-detail" class="btn btn-icon btn-sm btn-ghost" title="Kembali ke Daftar Riwayat">
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <div class="ai-history-detail-title-wrap">
+          <h4 id="ai-history-detail-title" class="ai-history-detail-title">Detail Sesi Latihan</h4>
+          <div id="ai-history-detail-meta" class="ai-history-detail-meta">-</div>
+        </div>
+        <span id="ai-history-detail-score" class="ai-quiz-history-score high">0%</span>
+      </div>
+
+      <!-- Scrollable Body: Pembahasan Soal + Chat AI -->
+      <div id="ai-history-detail-body" class="ai-history-detail-body">
+        <!-- Ringkasan & Pembahasan Soal Sesi Ini -->
+        <div class="ai-history-answers-section">
+          <button id="btn-toggle-history-answers" class="ai-history-answers-toggle" type="button">
+            <span><i class="fa-solid fa-list-check text-primary"></i> Pembahasan Soal Sesi Ini (<span id="ai-history-answers-count">0</span> soal)</span>
+            <i class="fa-solid fa-chevron-down" id="ai-history-answers-chevron"></i>
+          </button>
+          <div id="ai-history-answers-list" class="ai-history-answers-list" style="display:none;">
+            <!-- Render dinamis via JS -->
+          </div>
+        </div>
+
+        <!-- Stream Percakapan AI -->
+        <div id="ai-history-chat-messages" class="ai-chat-messages ai-history-chat-messages">
+          <!-- Render dinamis via JS -->
+        </div>
+      </div>
+
+      <!-- Quick Suggestions -->
+      <div class="ai-history-quick-bar">
+        <button class="ai-history-quick-btn" data-prompt="Bahas soal-soal yang masih salah pada sesi latihan ini secara detail!">
+          🔍 Bahas yang salah
+        </button>
+        <button class="ai-history-quick-btn" data-prompt="Buatkan rangkuman materi inti dari topik yang belum saya kuasai di sesi ini!">
+          📝 Rangkuman materi
+        </button>
+        <button class="ai-history-quick-btn" data-prompt="Berikan contoh soal serupa dan tips mengingat konsepnya!">
+          💡 Tips & contoh
+        </button>
+      </div>
+
+      <!-- Sticky Bottom Chat Input Bar -->
+      <div class="ai-chat-input-bar ai-history-chat-input-bar">
+        <textarea id="ai-history-chat-input" class="form-control ai-chat-textarea" rows="1"
+          placeholder="Lanjutkan tanya jawab dengan AI tentang sesi ini..."></textarea>
+        <button id="btn-ai-history-send" class="btn btn-primary ai-chat-send-btn" data-mode="mic" title="Rekam Suara (Bahasa Indonesia)">
+          <i class="fa-solid fa-microphone"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI HAPUS RIWAYAT KUIS (Langsung di bawah body agar selalu center viewport) -->
+  <div id="ai-confirm-modal" class="ai-confirm-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="ai-confirm-title">
+    <div class="ai-confirm-backdrop"></div>
+    <div class="ai-confirm-dialog">
+      <div class="ai-confirm-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <h4 id="ai-confirm-title" class="ai-confirm-title">Konfirmasi Hapus</h4>
+      <p id="ai-confirm-message" class="ai-confirm-message">Apakah Anda yakin ingin menghapus data ini?</p>
+      <div class="ai-confirm-actions">
+        <button id="btn-ai-confirm-cancel" class="btn btn-sm btn-ghost">Batal</button>
+        <button id="btn-ai-confirm-ok" class="btn btn-sm btn-danger">Ya, Hapus</button>
       </div>
     </div>
   </div>
