@@ -175,20 +175,27 @@ window.fileManager = {
     }).join('');
   },
 
-  async deleteFile(id) {
-    if (!confirm('Yakin ingin menghapus berkas ini?')) return;
-    try {
-      const res = await fetch(`/api/files/${id}`, {
-        method: 'DELETE',
-        headers: window.getAuthHeaders ? { Authorization: window.getAuthHeaders().Authorization } : {}
-      });
-      if (res.ok) {
-        window.showToast?.('Berkas berhasil dihapus.', 'success');
-        await this.fetchFiles();
+  deleteFile(id) {
+    window.showConfirmModal({
+      title: 'Hapus Berkas Kuliah',
+      message: 'Yakin ingin menghapus berkas ini dari penyimpanan?',
+      confirmText: 'Ya, Hapus',
+      iconClass: 'fa-solid fa-trash-can',
+      onConfirm: async () => {
+        try {
+          const res = await fetch(`/api/files/${id}`, {
+            method: 'DELETE',
+            headers: window.getAuthHeaders ? { Authorization: window.getAuthHeaders().Authorization } : {}
+          });
+          if (res.ok) {
+            window.showToast?.('Berkas berhasil dihapus.', 'success');
+            await this.fetchFiles();
+          }
+        } catch (err) {
+          console.error('Error deleting file:', err);
+        }
       }
-    } catch (err) {
-      console.error('Error deleting file:', err);
-    }
+    });
   }
 };
 

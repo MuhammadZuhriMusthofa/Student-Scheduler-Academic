@@ -1873,37 +1873,16 @@ window.aiFileAssistant = {
   },
 
   showConfirmDialog(title, message, onConfirm) {
-    const modal = document.getElementById('ai-confirm-modal');
-    const titleEl = document.getElementById('ai-confirm-title');
-    const msgEl = document.getElementById('ai-confirm-message');
-    const cancelBtn = document.getElementById('btn-ai-confirm-cancel');
-    const okBtn = document.getElementById('btn-ai-confirm-ok');
-    const backdrop = modal ? modal.querySelector('.ai-confirm-backdrop') : null;
-
-    if (!modal || !okBtn || !cancelBtn) {
-      if (window.confirm(`${title}\n\n${message}`)) onConfirm?.();
-      return;
+    if (typeof window.showConfirmModal === 'function') {
+      window.showConfirmModal({
+        title,
+        message,
+        confirmText: 'Ya, Hapus',
+        iconClass: 'fa-solid fa-trash-can',
+        danger: true,
+        onConfirm
+      });
     }
-
-    if (titleEl) titleEl.textContent = title;
-    if (msgEl) msgEl.textContent = message;
-    modal.style.display = 'flex';
-    document.body.style.overflow = 'hidden';
-
-    const closeModal = () => {
-      modal.style.display = 'none';
-      document.body.style.overflow = this.activeHistoryItem ? 'hidden' : '';
-      okBtn.onclick = null;
-      cancelBtn.onclick = null;
-      if (backdrop) backdrop.onclick = null;
-    };
-
-    cancelBtn.onclick = closeModal;
-    if (backdrop) backdrop.onclick = closeModal;
-    okBtn.onclick = async () => {
-      closeModal();
-      await onConfirm?.();
-    };
   },
 
   // ==================================================================

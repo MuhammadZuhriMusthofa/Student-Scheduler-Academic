@@ -982,7 +982,7 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
 });
 
 // POST /api/auth/forgot-password
-app.post('/api/chat', async (req, res) => {
+app.post('/api/auth/forgot-password', async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) return res.status(400).json({ success: false, message: 'Email wajib diisi.' });
@@ -1255,7 +1255,7 @@ app.get('/api/events', authMiddleware, async (req, res) => {
   res.json({ success: true, data: events });
 });
 
-app.post('/api/chat', async (req, res) => {
+app.post('/api/events', authMiddleware, async (req, res) => {
   try {
     const { title, type, category, start, end, allDay, room, lecturer, notes, color } = req.body;
     if (!title || !start) {
@@ -1295,7 +1295,7 @@ app.post('/api/chat', async (req, res) => {
 });
 
 // PUT /api/events/:id - Edit Jadwal Kalender
-app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, async (req, res) => {
+app.put('/api/events/:id', authMiddleware, async (req, res) => {
   const { id } = req.params;
   const { title, type, category, start, end, allDay, room, lecturer, notes, color } = req.body;
   let events = await readJSON('events.json', []);
@@ -1334,7 +1334,7 @@ app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, async (req, 
   res.json({ success: true, message: 'Jadwal berhasil diperbarui!', data: updatedEvent });
 });
 
-app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, async (req, res) => {
+app.delete('/api/events/:id', authMiddleware, async (req, res) => {
   const { id } = req.params;
   let events = await readJSON('events.json', []);
   const target = events.find(e => e.id === id);
@@ -1365,7 +1365,7 @@ app.get('/api/files', authMiddleware, async (req, res) => {
   res.json({ success: true, data: files });
 });
 
-app.post('/api/chat', async (req, res) => {
+app.post('/api/files/upload', authMiddleware, upload.single('courseFile'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, message: 'Pilih file yang ingin diunggah.' });
@@ -1401,7 +1401,7 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, async (req, res) => {
+app.delete('/api/files/:id', authMiddleware, async (req, res) => {
   const { id } = req.params;
   let files = await readJSON('files.json', []);
   const target = files.find(f => f.id === id);
@@ -2784,7 +2784,7 @@ app.post('/api/tasks', authMiddleware, async (req, res) => {
   res.status(201).json({ success: true, message: 'Tugas berhasil dicatat!', data: newTask });
 });
 
-app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, async (req, res) => {
+app.patch('/api/tasks/:id/toggle', authMiddleware, async (req, res) => {
   const { id } = req.params;
   const tasks = await readJSON('tasks.json', []);
   const target = tasks.find(t => t.id === id);
@@ -2816,7 +2816,7 @@ app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, async (req, 
   res.json({ success: true, data: target });
 });
 
-app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, async (req, res) => {
+app.delete('/api/tasks/:id', authMiddleware, async (req, res) => {
   const { id } = req.params;
   let tasks = await readJSON('tasks.json', []);
   const target = tasks.find(t => t.id === id);
@@ -2875,7 +2875,7 @@ app.post('/api/notes', authMiddleware, async (req, res) => {
   res.status(201).json({ success: true, message: 'Catatan kuliah berhasil disimpan!', data: newNote });
 });
 
-app.delete('/api/admin/users/:id', authMiddleware, adminMiddleware, async (req, res) => {
+app.delete('/api/notes/:id', authMiddleware, async (req, res) => {
   const { id } = req.params;
   let notes = await readJSON('notes.json', []);
   const target = notes.find(n => n.id === id);

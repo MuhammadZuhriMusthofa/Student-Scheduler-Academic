@@ -309,24 +309,31 @@ window.productivityManager = {
     }
   },
 
-  async deleteTask(id) {
-    if (!confirm('Hapus tugas ini?')) return;
-    try {
-      const res = await fetch(`/api/tasks/${id}`, {
-        method: 'DELETE',
-        headers: window.getAuthHeaders ? { Authorization: window.getAuthHeaders().Authorization } : {}
-      });
-      if (res.ok) {
-        window.showToast?.('Tugas berhasil dihapus.', 'success');
-        this.tasks = this.tasks.filter(t => String(t.id) !== String(id));
-        this.renderTasks();
-        this.updateTaskCounters();
-        // Sinkronisasi kalender jika tugas terhubung
-        window.academicCalendar?.reload?.();
+  deleteTask(id) {
+    window.showConfirmModal({
+      title: 'Hapus Tugas Kuliah',
+      message: 'Apakah Anda yakin ingin menghapus tugas ini secara permanen?',
+      confirmText: 'Ya, Hapus',
+      iconClass: 'fa-solid fa-trash-can',
+      onConfirm: async () => {
+        try {
+          const res = await fetch(`/api/tasks/${id}`, {
+            method: 'DELETE',
+            headers: window.getAuthHeaders ? { Authorization: window.getAuthHeaders().Authorization } : {}
+          });
+          if (res.ok) {
+            window.showToast?.('Tugas berhasil dihapus.', 'success');
+            this.tasks = this.tasks.filter(t => String(t.id) !== String(id));
+            this.renderTasks();
+            this.updateTaskCounters();
+            // Sinkronisasi kalender jika tugas terhubung
+            window.academicCalendar?.reload?.();
+          }
+        } catch (err) {
+          console.error('Error deleting task:', err);
+        }
       }
-    } catch (err) {
-      console.error('Error deleting task:', err);
-    }
+    });
   },
 
   // ==================================================================
@@ -453,20 +460,27 @@ window.productivityManager = {
       .catch(() => window.showToast?.('Gagal menyalin catatan', 'danger'));
   },
 
-  async deleteNote(id) {
-    if (!confirm('Hapus catatan ini?')) return;
-    try {
-      const res = await fetch(`/api/notes/${id}`, {
-        method: 'DELETE',
-        headers: window.getAuthHeaders ? { Authorization: window.getAuthHeaders().Authorization } : {}
-      });
-      if (res.ok) {
-        window.showToast?.('Catatan berhasil dihapus.', 'success');
-        await this.fetchNotes();
+  deleteNote(id) {
+    window.showConfirmModal({
+      title: 'Hapus Catatan Kuliah',
+      message: 'Catatan yang dihapus tidak dapat dikembalikan. Lanjutkan?',
+      confirmText: 'Ya, Hapus',
+      iconClass: 'fa-solid fa-trash-can',
+      onConfirm: async () => {
+        try {
+          const res = await fetch(`/api/notes/${id}`, {
+            method: 'DELETE',
+            headers: window.getAuthHeaders ? { Authorization: window.getAuthHeaders().Authorization } : {}
+          });
+          if (res.ok) {
+            window.showToast?.('Catatan berhasil dihapus.', 'success');
+            await this.fetchNotes();
+          }
+        } catch (err) {
+          console.error('Error deleting note:', err);
+        }
       }
-    } catch (err) {
-      console.error('Error deleting note:', err);
-    }
+    });
   }
 };
 

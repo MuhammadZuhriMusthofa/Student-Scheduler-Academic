@@ -307,35 +307,41 @@ window.calendarManager = {
     // Setup tombol Hapus
     const btnDelete = document.getElementById('btn-delete-event');
     if (btnDelete) {
-      btnDelete.onclick = async () => {
-        if (!confirm(`Hapus jadwal "${event.title}"?`)) return;
-        try {
-          const authHeaders = window.getAuthHeaders ? window.getAuthHeaders() : {};
-          const res = await fetch(`/api/events/${event.id}`, {
-            method: 'DELETE',
-            headers: authHeaders
-          });
-          const data = await res.json().catch(() => ({}));
-          if (res.status === 401) {
-            window.showToast?.('Sesi login telah berakhir. Silakan login kembali.', 'warning');
-            setTimeout(() => window.logout?.(), 1500);
-            return;
+      btnDelete.onclick = () => {
+        window.showConfirmModal({
+          title: 'Hapus Jadwal',
+          message: `Apakah Anda yakin ingin menghapus jadwal "${event.title}"?`,
+          confirmText: 'Ya, Hapus',
+          iconClass: 'fa-solid fa-trash-can',
+          onConfirm: async () => {
+            try {
+              const authHeaders = window.getAuthHeaders ? window.getAuthHeaders() : {};
+              const res = await fetch(`/api/events/${event.id}`, {
+                method: 'DELETE',
+                headers: authHeaders
+              });
+              const data = await res.json().catch(() => ({}));
+              if (res.status === 401) {
+                window.showToast?.('Sesi login telah berakhir. Silakan login kembali.', 'warning');
+                setTimeout(() => window.logout?.(), 1500);
+                return;
+              }
+              if (res.ok && data.success) {
+                modal.classList.remove('show');
+                this.reload();
+                window.productivityManager?.fetchTasks?.();
+                window.showToast?.('Jadwal berhasil dihapus.', 'success');
+              } else {
+                const errorMsg = data.message || `Gagal menghapus jadwal (Error ${res.status})`;
+                window.showToast?.(errorMsg, 'danger');
+                console.error('Gagal menghapus event:', data);
+              }
+            } catch (err) {
+              console.error('Gagal menghapus event:', err);
+              window.showToast?.('Terjadi kesalahan jaringan saat menghapus jadwal.', 'danger');
+            }
           }
-          if (res.ok && data.success) {
-            modal.classList.remove('show');
-            this.reload();
-            // Sinkronkan To-Do List jika ada tugas terkait
-            window.productivityManager?.fetchTasks?.();
-            window.showToast?.('Jadwal berhasil dihapus.', 'success');
-          } else {
-            const errorMsg = data.message || `Gagal menghapus jadwal (Error ${res.status})`;
-            window.showToast?.(errorMsg, 'danger');
-            console.error('Gagal menghapus event:', data);
-          }
-        } catch (err) {
-          console.error('Gagal menghapus event:', err);
-          window.showToast?.('Terjadi kesalahan jaringan saat menghapus jadwal.', 'danger');
-        }
+        });
       };
     }
 

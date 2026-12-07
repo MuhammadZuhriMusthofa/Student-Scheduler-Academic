@@ -69,9 +69,14 @@ window.gradesManager = {
 
     if (btnReset) {
       btnReset.addEventListener('click', () => {
-        if (confirm('Kembalikan data nilai ke template standar?')) {
-          this.resetToDefaults();
-        }
+        window.showConfirmModal({
+          title: 'Reset Data Nilai',
+          message: 'Kembalikan data nilai & target kelulusan ke template standar?',
+          confirmText: 'Ya, Kembalikan',
+          iconClass: 'fa-solid fa-rotate-left',
+          danger: false,
+          onConfirm: () => this.resetToDefaults()
+        });
       });
     }
 
