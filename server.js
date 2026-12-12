@@ -88,16 +88,41 @@ const writeJSONLocal = (filename, data) => {
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
 };
 
-// Helper Storage Utama: Google Apps Script (jika APPS_SCRIPT_URL diisi) atau JSON Lokal
+// Helper Storage Utama: Google Apps Script (dengan memory cache + timeout 8s) atau JSON Lokal
+const memoryCache = new Map();
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const readJSON = async (filename, defaultVal = []) => {
   if (APPS_SCRIPT_URL) {
+    if (memoryCache.has(filename)) {
+      return memoryCache.get(filename);
+    }
     try {
       const url = `${APPS_SCRIPT_URL}?action=read&collection=${encodeURIComponent(filename)}`;
-      const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+      const res = await fetchWithTimeout(url, { method: 'GET', redirect: 'follow' }, 8000);
       if (res.ok) {
         const json = await res.json();
         if (json && json.success) {
-          return json.data !== null && json.data !== undefined ? json.data : defaultVal;
+          const result = json.data !== null && json.data !== undefined ? json.data : defaultVal;
+          // Jika Sheets masih kosong tetapi file lokal ada isinya, gunakan lokal agar data lama tidak hilang
+          if (Array.isArray(result) && result.length === 0) {
+            const localData = readJSONLocal(filename, defaultVal);
+            if (Array.isArray(localData) && localData.length > 0) {
+              memoryCache.set(filename, localData);
+              return localData;
+            }
+          }
+          memoryCache.set(filename, result);
+          return result;
         }
       }
       console.warn(`⚠️ [Apps Script Read Fallback] Gagal membaca ${filename} dari Sheets, menggunakan fallback lokal.`);
@@ -105,30 +130,35 @@ const readJSON = async (filename, defaultVal = []) => {
       console.warn(`⚠️ [Apps Script Read Error] ${filename}:`, err.message);
     }
   }
-  return readJSONLocal(filename, defaultVal);
+  const local = readJSONLocal(filename, defaultVal);
+  if (APPS_SCRIPT_URL) memoryCache.set(filename, local);
+  return local;
 };
 
 const writeJSON = async (filename, data) => {
   if (APPS_SCRIPT_URL) {
+    memoryCache.set(filename, data);
+  }
+  writeJSONLocal(filename, data);
+  if (APPS_SCRIPT_URL) {
     try {
-      const res = await fetch(APPS_SCRIPT_URL, {
+      const res = await fetchWithTimeout(APPS_SCRIPT_URL, {
         method: 'POST',
         redirect: 'follow',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'write', collection: filename, data })
-      });
+      }, 10000);
       if (res.ok) {
         const json = await res.json();
         if (json && json.success) {
           return true;
         }
       }
-      console.warn(`⚠️ [Apps Script Write Fallback] Gagal menulis ${filename} ke Sheets, menyimpan ke lokal.`);
+      console.warn(`⚠️ [Apps Script Write Warning] Gagal sinkronisasi ${filename} ke Sheets, data aman tersimpan di lokal.`);
     } catch (err) {
       console.warn(`⚠️ [Apps Script Write Error] ${filename}:`, err.message);
     }
   }
-  writeJSONLocal(filename, data);
   return true;
 };
 

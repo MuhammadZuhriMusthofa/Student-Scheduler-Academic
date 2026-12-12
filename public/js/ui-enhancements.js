@@ -338,16 +338,21 @@
     },
 
     observeDOM() {
+      let scanTimer = null;
       const observer = new MutationObserver((mutations) => {
         let shouldScan = false;
         for (const m of mutations) {
+          if (m.target && m.target.closest && m.target.closest('.acadix-select-wrap, .acadix-select-popover, .acadix-select-sheet-overlay')) {
+            continue;
+          }
           if (m.addedNodes && m.addedNodes.length > 0) {
             shouldScan = true;
             break;
           }
         }
         if (shouldScan) {
-          this.enhanceAll(document);
+          clearTimeout(scanTimer);
+          scanTimer = setTimeout(() => this.enhanceAll(document), 40);
         }
       });
       observer.observe(document.body, { childList: true, subtree: true });

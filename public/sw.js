@@ -1,5 +1,5 @@
-// Acadix Service Worker for PWA / APK Support
-const CACHE_NAME = 'acadix-cache-v1';
+// Acadix Service Worker for PWA / APK Support (Network-First)
+const CACHE_NAME = 'acadix-cache-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -7,11 +7,13 @@ const ASSETS_TO_CACHE = [
   '/css/responsive.css',
   '/css/fullcalendar-custom.css',
   '/js/app.js',
+  '/js/ui-enhancements.js',
   '/js/calendar.js',
   '/js/ai-schedule.js',
   '/js/grades-calculator.js',
   '/js/file-manager.js',
   '/js/tasks-notes.js',
+  '/js/ai-file-assistant.js',
   '/js/onesignal-client.js',
   '/manifest.json'
 ];
@@ -46,13 +48,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Network-First: selalu ambil versi terbaru dari server, fallback ke cache jika offline
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).catch(() => {
-        // Fallback offline jika diperlukan
-        return cached;
-      });
-    })
+    fetch(event.request)
+      .then((networkRes) => {
+        if (networkRes && networkRes.status === 200 && networkRes.type === 'basic') {
+          const clone = networkRes.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return networkRes;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
 
