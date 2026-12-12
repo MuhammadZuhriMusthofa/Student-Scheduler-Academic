@@ -1500,27 +1500,39 @@ window.aiFileAssistant = {
       ? `<p style="margin:0;">${this.escapeHtml(content)}</p>`
       : this.renderMarkdown(content);
 
-    const actionToolbar = !isUser ? `
-      <div class="ai-bubble-toolbar">
-        <button class="btn-bubble-action btn-speak-bubble" title="Bacakan Jawaban (Suara)">
-          <i class="fa-solid fa-volume-high"></i> <span>Dengarkan</span>
-        </button>
-        <button class="btn-bubble-action btn-copy-bubble" title="Salin Jawaban ke Clipboard">
-          <i class="fa-solid fa-copy"></i> <span>Salin</span>
-        </button>
-        <button class="btn-bubble-action btn-regenerate-bubble" title="Buat Ulang Jawaban">
-          <i class="fa-solid fa-rotate-right"></i> <span>Buat Ulang</span>
-        </button>
-      </div>` : '';
-
-    div.innerHTML = `
-      ${!isUser ? '<div class="bubble-avatar"><i class="fa-solid fa-robot"></i></div>' : ''}
-      <div class="bubble-content" data-raw="${this.escapeHtml(content)}">
-        ${formattedContent}
-        ${actionToolbar}
-      </div>
-      ${isUser ? '<div class="bubble-avatar user"><i class="fa-solid fa-user"></i></div>' : ''}
-    `;
+    if (isUser) {
+      div.innerHTML = `
+        <div class="bubble-content" data-raw="${this.escapeHtml(content)}">
+          ${formattedContent}
+        </div>
+        <div class="bubble-avatar user"><i class="fa-solid fa-user"></i></div>
+      `;
+    } else {
+      div.innerHTML = `
+        <div class="ai-bubble-header">
+          <div class="ai-bubble-identity">
+            <div class="bubble-avatar"><i class="fa-solid fa-robot"></i></div>
+            <span class="ai-bubble-sender">Acadix AI</span>
+          </div>
+          <div class="ai-bubble-header-actions">
+            <button class="btn-bubble-action btn-speak-bubble" title="Bacakan Jawaban (Suara)">
+              <i class="fa-solid fa-volume-high"></i> <span>Dengarkan</span>
+            </button>
+          </div>
+        </div>
+        <div class="bubble-content" data-raw="${this.escapeHtml(content)}">
+          ${formattedContent}
+          <div class="ai-bubble-toolbar">
+            <button class="btn-bubble-action btn-copy-bubble" title="Salin Jawaban ke Clipboard">
+              <i class="fa-solid fa-copy"></i> <span>Salin</span>
+            </button>
+            <button class="btn-bubble-action btn-regenerate-bubble" title="Buat Ulang Jawaban">
+              <i class="fa-solid fa-rotate-right"></i> <span>Buat Ulang</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
 
     // Cek posisi scroll: jika user sedang membaca di atas, jangan paksa scroll
     const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 120;
@@ -1533,7 +1545,8 @@ window.aiFileAssistant = {
 
   copyBubbleText(btn) {
     if (!btn) return;
-    const bubbleContent = btn.closest('.bubble-content');
+    const bubble = btn.closest('.ai-chat-bubble');
+    const bubbleContent = btn.closest('.bubble-content') || (bubble ? bubble.querySelector('.bubble-content') : null);
     const rawText = bubbleContent ? (bubbleContent.getAttribute('data-raw') || bubbleContent.innerText) : '';
     if (!rawText) return;
 
@@ -1560,7 +1573,12 @@ window.aiFileAssistant = {
     div.id = id;
     div.className = 'ai-chat-bubble ai loading';
     div.innerHTML = `
-      <div class="bubble-avatar"><i class="fa-solid fa-robot"></i></div>
+      <div class="ai-bubble-header">
+        <div class="ai-bubble-identity">
+          <div class="bubble-avatar"><i class="fa-solid fa-robot"></i></div>
+          <span class="ai-bubble-sender">Acadix AI sedang mengetik...</span>
+        </div>
+      </div>
       <div class="bubble-content">
         <span class="typing-dots"><span></span><span></span><span></span></span>
       </div>`;
@@ -1596,16 +1614,33 @@ window.aiFileAssistant = {
       html = this.fallbackMarkdown(clean);
     }
 
-    // Ubah blok section khusus menjadi kartu bergaya visual modern
-    html = html
-      .replace(/<h3>(.*?(?:Ringkasan Performa|Ringkasan).*?)<\/h3>/gi, '<div class="ai-sec-card sec-perf"><h4 style="margin:0 0 0.4rem 0; color:var(--primary); font-size:0.9rem;">$1</h4>')
-      .replace(/<h3>(.*?(?:Sudah Dikuasai|Topik Kuat).*?)<\/h3>/gi, '</div><div class="ai-sec-card sec-strong"><h4 style="margin:0 0 0.4rem 0; color:#10b981; font-size:0.9rem;">$1</h4>')
-      .replace(/<h3>(.*?(?:Perlu Diperdalam|Topik Lemah|Perlu Penguatan).*?)<\/h3>/gi, '</div><div class="ai-sec-card sec-weak"><h4 style="margin:0 0 0.4rem 0; color:#f59e0b; font-size:0.9rem;">$1</h4>')
-      .replace(/<h3>(.*?(?:Rekomendasi|Urutan Belajar|Rencana Belajar).*?)<\/h3>/gi, '</div><div class="ai-sec-card sec-roadmap"><h4 style="margin:0 0 0.4rem 0; color:#8b5cf6; font-size:0.9rem;">$1</h4>')
-      .replace(/<h3>(.*?(?:Tips Praktis|Tips).*?)<\/h3>/gi, '</div><div class="ai-sec-card sec-tip"><h4 style="margin:0 0 0.4rem 0; color:#06b6d4; font-size:0.9rem;">$1</h4>');
+    // Ubah blok section khusus menjadi kartu bergaya visual modern (seimbang tanpa </div> yatim)
+    let hasOpenCard = false;
+    html = html.replace(/<h3>(.*?)<\/h3>/gi, (fullMatch, title) => {
+      let cardClass = '';
+      let color = '';
+      if (/(Ringkasan Performa|Ringkasan)/i.test(title)) {
+        cardClass = 'sec-perf'; color = 'var(--primary)';
+      } else if (/(Sudah Dikuasai|Topik Kuat)/i.test(title)) {
+        cardClass = 'sec-strong'; color = '#10b981';
+      } else if (/(Perlu Diperdalam|Topik Lemah|Perlu Penguatan)/i.test(title)) {
+        cardClass = 'sec-weak'; color = '#f59e0b';
+      } else if (/(Rekomendasi|Urutan Belajar|Rencana Belajar)/i.test(title)) {
+        cardClass = 'sec-roadmap'; color = '#8b5cf6';
+      } else if (/(Tips Praktis|Tips)/i.test(title)) {
+        cardClass = 'sec-tip'; color = '#06b6d4';
+      }
 
-    // Jika ada kartu yang terbuka, tutup div
-    if (html.includes('<div class="ai-sec-card')) {
+      if (!cardClass) {
+        return fullMatch;
+      }
+
+      const prefix = hasOpenCard ? '</div>' : '';
+      hasOpenCard = true;
+      return `${prefix}<div class="ai-sec-card ${cardClass}"><h4 style="margin:0 0 0.4rem 0; color:${color}; font-size:0.9rem;">${title}</h4>`;
+    });
+
+    if (hasOpenCard) {
       html += '</div>';
     }
 
@@ -1790,7 +1825,8 @@ window.aiFileAssistant = {
     window.speechSynthesis.cancel();
     this.resetSpeakButtons();
 
-    const bubbleContent = btn.closest('.bubble-content');
+    const bubble = btn.closest('.ai-chat-bubble');
+    const bubbleContent = btn.closest('.bubble-content') || (bubble ? bubble.querySelector('.bubble-content') : null);
     const rawText = bubbleContent ? (bubbleContent.getAttribute('data-raw') || bubbleContent.innerText) : '';
     const cleanText = this.stripMarkdownForSpeech(rawText);
     if (!cleanText) return;
@@ -1984,24 +2020,36 @@ window.aiFileAssistant = {
       ? `<p style="margin:0;">${this.escapeHtml(content)}</p>`
       : this.renderMarkdown(content);
 
-    const actionToolbar = !isUser ? `
-      <div class="ai-bubble-toolbar">
-        <button class="btn-bubble-action btn-speak-bubble" title="Bacakan Jawaban (Suara)">
-          <i class="fa-solid fa-volume-high"></i> <span>Dengarkan</span>
-        </button>
-        <button class="btn-bubble-action btn-copy-bubble" title="Salin Jawaban ke Clipboard">
-          <i class="fa-solid fa-copy"></i> <span>Salin</span>
-        </button>
-      </div>` : '';
-
-    div.innerHTML = `
-      ${!isUser ? '<div class="bubble-avatar"><i class="fa-solid fa-robot"></i></div>' : ''}
-      <div class="bubble-content" data-raw="${this.escapeHtml(content)}">
-        ${formattedContent}
-        ${actionToolbar}
-      </div>
-      ${isUser ? '<div class="bubble-avatar user"><i class="fa-solid fa-user"></i></div>' : ''}
-    `;
+    if (isUser) {
+      div.innerHTML = `
+        <div class="bubble-content" data-raw="${this.escapeHtml(content)}">
+          ${formattedContent}
+        </div>
+        <div class="bubble-avatar user"><i class="fa-solid fa-user"></i></div>
+      `;
+    } else {
+      div.innerHTML = `
+        <div class="ai-bubble-header">
+          <div class="ai-bubble-identity">
+            <div class="bubble-avatar"><i class="fa-solid fa-robot"></i></div>
+            <span class="ai-bubble-sender">Acadix AI</span>
+          </div>
+          <div class="ai-bubble-header-actions">
+            <button class="btn-bubble-action btn-speak-bubble" title="Bacakan Jawaban (Suara)">
+              <i class="fa-solid fa-volume-high"></i> <span>Dengarkan</span>
+            </button>
+          </div>
+        </div>
+        <div class="bubble-content" data-raw="${this.escapeHtml(content)}">
+          ${formattedContent}
+          <div class="ai-bubble-toolbar">
+            <button class="btn-bubble-action btn-copy-bubble" title="Salin Jawaban ke Clipboard">
+              <i class="fa-solid fa-copy"></i> <span>Salin</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
 
     container.appendChild(div);
     if (scrollBody) {

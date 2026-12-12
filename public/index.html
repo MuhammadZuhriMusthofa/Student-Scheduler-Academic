@@ -891,11 +891,12 @@
                   </div>
 
                   <!-- Quiz Navigation Buttons -->
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <button id="btn-quiz-exit" class="btn btn-outline btn-sm"><i class="fa-solid fa-xmark"></i> Keluar
-                      Kuis</button>
-                    <button id="btn-quiz-next" class="btn btn-primary" style="display:none;">
-                      Pertanyaan Selanjutnya <i class="fa-solid fa-arrow-right"></i>
+                  <div class="ai-quiz-nav-bar">
+                    <button id="btn-quiz-exit" class="btn btn-outline btn-sm ai-quiz-btn-exit" title="Keluar Kuis">
+                      <i class="fa-solid fa-xmark"></i> <span>Keluar</span>
+                    </button>
+                    <button id="btn-quiz-next" class="btn btn-primary ai-quiz-btn-next" style="display:none;">
+                      <span>Pertanyaan Selanjutnya</span> <i class="fa-solid fa-arrow-right"></i>
                     </button>
                   </div>
                 </div>
@@ -1120,10 +1121,14 @@
                 </div>
 
                 <!-- Chat Messages Stream -->
-                <div id="ai-chat-messages" class="ai-chat-messages"
-                  style="max-height:360px; overflow-y:auto; padding:1rem; background:var(--bg-glass); border:1px solid var(--border-color); border-top:none; border-bottom:none;">
+                <div id="ai-chat-messages" class="ai-chat-messages">
                   <div class="ai-chat-bubble ai">
-                    <div class="bubble-avatar"><i class="fa-solid fa-robot"></i></div>
+                    <div class="ai-bubble-header">
+                      <div class="ai-bubble-identity">
+                        <div class="bubble-avatar"><i class="fa-solid fa-robot"></i></div>
+                        <span class="ai-bubble-sender">Acadix AI</span>
+                      </div>
+                    </div>
                     <div class="bubble-content">
                       Halo! 👋 Saya siap mengevaluasi pemahaman akademik Anda. Ambil latihan soal terlebih dahulu untuk
                       melihat peta kekuatan dan kelemahan topik Anda, atau tanyakan apa pun terkait materi berkas ini!
